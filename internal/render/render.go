@@ -141,19 +141,36 @@ func Yellow(v View, s string) string { return v.styled(yellow, s) }
 // dimCell dims a row's cell in the view (D127): the name, the currency
 // symbol of the last price, and the quote time without its stale mark,
 // which is not dim (D126). Other cells are returned as they are.
-func (v View) dimCell(in market.Instrument, i int, c string) string {
+//
+// A row of a closed market, while another market is open, also has its
+// ticker, last price, day low, range bar and day high dim; its change and
+// sparkline keep their own styling, and the cursor row's ticker is not dim
+// (D120, D129, D131). Dim text is dim once, whatever its causes (D129).
+func (v View) dimCell(in market.Instrument, i int, c string, closed bool) string {
 	switch i {
+	case 0, 5, 6, 7:
+		if closed {
+			return v.styled(dim, c)
+		}
 	case 1:
 		return v.styled(dim, c)
 	case 2:
 		for _, sym := range []string{"R$ ", "US$ "} {
 			if strings.HasPrefix(c, sym) {
 				price := c[len(sym):]
-				if v.Flash[in] {
+				switch {
+				case v.Flash[in] && closed:
+					price = v.styled("\x1b[2;7m", price)
+				case v.Flash[in]:
 					price = v.styled(reverse, price) // the price flash (D127, D137)
+				case closed:
+					price = v.styled(dim, price)
 				}
 				return v.styled(dim, strings.TrimSuffix(sym, " ")) + " " + price
 			}
+		}
+		if closed {
+			return v.styled(dim, c)
 		}
 	case 8:
 		// The stale mark is in the palette's yellow, not dim (D126).
@@ -578,10 +595,11 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 			out = append(out, l.text)
 			continue
 		}
-		cursor := false
+		cursor, closed := false, false
 		if n > 0 {
 			row++
 			cursor = v.Margin && row == v.Cursor
+			closed = v.closedWhileAnotherOpen(l.in)
 		}
 		if cursor {
 			lead = "▸ "
@@ -609,7 +627,7 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 				}
 			}
 			if n > 0 {
-				c = v.dimCell(l.in, i, c)
+				c = v.dimCell(l.in, i, c, closed && !(cursor && i == 0))
 			}
 			if cursor && i == 0 {
 				c = v.styled(bold, c) // the cursor row's ticker (D121)
@@ -685,6 +703,28 @@ func (v View) cells(c ...string) []string {
 		return c[:9]
 	}
 	return c
+}
+
+// closedWhileAnotherOpen reports whether the row's market is closed while
+// another market is open: its row is then dim in the view; when all markets
+// are closed no row is dimmed for it (D120).
+func (v View) closedWhileAnotherOpen(in market.Instrument) bool {
+	if in.Symbol == "" {
+		return false
+	}
+	m := in.Hours()
+	if open, known := v.marketOpen(m); open || !known {
+		return false
+	}
+	for _, other := range []market.Market{market.B3, market.US} {
+		if other == m {
+			continue
+		}
+		if open, _ := v.marketOpen(other); open {
+			return true
+		}
+	}
+	return false
 }
 
 // margin is the cells before the column header and each line of the list
