@@ -101,6 +101,24 @@ func scrollView(t *testing.T) (*viewRun, string) {
 	return v, f
 }
 
+// scrollByCursor presses the down arrow until the list scrolls: the keys
+// move the cursor, and the list scrolls to keep the cursor row in sight
+// (7.3, D121). It returns the idle frame once the first row on screen has
+// changed.
+func scrollByCursor(t *testing.T, v *viewRun, before string) string {
+	t.Helper()
+	top := firstVisible(t, before)
+	for i := 0; i < len(scrollTickers); i++ {
+		v.send(deps.KeyDown)
+		f := v.settled().text()
+		if firstVisible(t, f) != top {
+			return f
+		}
+	}
+	t.Fatalf("given not established: %d down arrows did not scroll the list:\n%s", len(scrollTickers), before)
+	return ""
+}
+
 // firstVisible returns the place in the file of the first row on screen,
 // and checks that the rows on screen follow the file without a gap.
 func firstVisible(t *testing.T, f string) int {
@@ -175,13 +193,11 @@ func TestS2_4_View_SummaryLineStaysWhileScrolling(t *testing.T) {
 		}
 	}
 
-	// When
-	v.send(deps.KeyDown)
-	after := v.settled().text()
-
-	// Given established: the list scrolled
+	// When: the down arrow, until the cursor leaves the screen and the list
+	// scrolls (D121)
+	after := scrollByCursor(t, v, before)
 	if firstVisible(t, after) == top {
-		t.Fatalf("given not established: the list did not scroll on the down arrow:\n%s", after)
+		t.Fatalf("given not established: the list did not scroll:\n%s", after)
 	}
 
 	// Then: the same line, at the same place
@@ -280,109 +296,13 @@ func rowsUnder(t *testing.T, f, header string) []string {
 	var got []string
 	// the header starts with the group's name and carries a digest (D127)
 	for _, l := range lines(f)[groupHeaderAt(t, f, header)+1:] {
-		fl := strings.Fields(l)
-		if len(fl) == 0 || !is[fl[0]] {
+		w := rowWord(l)
+		if !is[w] {
 			break
 		}
-		got = append(got, fl[0])
+		got = append(got, w)
 	}
 	return got
-}
-
-// S9.6 Given more rows than fit the screen, when the down arrow or `j` is
-// pressed, then the list scrolls down by one screen line, whether that line
-// holds a row or a group header. (D32, D93)
-func TestS9_6_View_DownOrJScrollsDownOneLine(t *testing.T) {
-	for _, key := range scrollDownKeys {
-		t.Run(key, func(t *testing.T) {
-			// Given: no groups, so every line of the list holds a row
-			v, before := scrollView(t)
-			top := firstVisible(t, before)
-
-			// When
-			v.send(key)
-
-			// Then
-			if got := firstVisible(t, v.settled().text()); got != top+1 {
-				t.Errorf("after %q the first row on screen is row %d of the file, want %d", key, got+1, top+2)
-			}
-		})
-		t.Run(key+" with group headers", func(t *testing.T) {
-			// Given: two groups; the list starts with the header Brasil, and
-			// the header US is its thirteenth line, under a blank line (D127)
-			v, before := groupedScrollView(t)
-			at := firstListLine(t, before)
-			if at != 0 {
-				t.Fatalf("given not established: the list does not start at its first line (the header Brasil):\n%s", before)
-			}
-
-			// When: pressed until both headers have left the top, one press
-			// at a time
-			for at <= 12 {
-				v.send(key)
-				f := v.settled().text()
-
-				// Then: one screen line further, whatever the line that left
-				if got := firstListLine(t, f); got != at+1 {
-					t.Fatalf("with %q at the top, %q put %q at the top, want %q (one screen line down):\n%s", groupedLines()[at], key, groupedLines()[got], groupedLines()[at+1], f)
-				}
-				at++
-			}
-		})
-	}
-}
-
-// S9.7 Given more rows than fit the screen and a scrolled list, when the up
-// arrow or `k` is pressed, then the list scrolls up by one screen line,
-// whether that line holds a row or a group header. (D32, D93)
-func TestS9_7_View_UpOrKScrollsUpOneLine(t *testing.T) {
-	for _, key := range scrollUpKeys {
-		t.Run(key, func(t *testing.T) {
-			// Given: no groups, scrolled down twice
-			v, before := scrollView(t)
-			top := firstVisible(t, before)
-			v.send(deps.KeyDown)
-			v.send(deps.KeyDown)
-			scrolled := firstVisible(t, v.settled().text())
-			if scrolled != top+2 {
-				t.Fatalf("given not established: two down arrows put row %d first, want %d", scrolled+1, top+3)
-			}
-
-			// When
-			v.send(key)
-
-			// Then
-			if got := firstVisible(t, v.settled().text()); got != scrolled-1 {
-				t.Errorf("after %q the first row on screen is row %d of the file, want %d", key, got+1, scrolled)
-			}
-		})
-		t.Run(key+" with group headers", func(t *testing.T) {
-			// Given: two groups, scrolled down past both headers (the
-			// header US is the thirteenth line of the list, under a blank
-			// line, D127)
-			v, _ := groupedScrollView(t)
-			for i := 0; i < 13; i++ {
-				v.send(deps.KeyDown)
-			}
-			at := firstListLine(t, v.settled().text())
-			if at != 13 {
-				t.Fatalf("given not established: thirteen down arrows put %q at the top, want %q", groupedLines()[at], groupedLines()[13])
-			}
-
-			// When: pressed until the list is back at its first line, one
-			// press at a time
-			for at > 0 {
-				v.send(key)
-				f := v.settled().text()
-
-				// Then: one screen line back, whatever the line that came in
-				if got := firstListLine(t, f); got != at-1 {
-					t.Fatalf("with %q at the top, %q put %q at the top, want %q (one screen line up):\n%s", groupedLines()[at], key, groupedLines()[got], groupedLines()[at-1], f)
-				}
-				at--
-			}
-		})
-	}
 }
 
 // S9.9 Given the view is open, when a key outside that list is pressed, then

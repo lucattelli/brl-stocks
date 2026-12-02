@@ -33,7 +33,7 @@ import (
 // hasRow reports whether a line of the table has ticker as its first word.
 func hasRow(out, ticker string) bool {
 	for _, l := range lines(out) {
-		if f := strings.Fields(l); len(f) > 0 && f[0] == ticker {
+		if rowWord(l) == ticker {
 			return true
 		}
 	}
@@ -49,8 +49,8 @@ func rowTickers(out string, tickers ...string) []string {
 	}
 	var got []string
 	for _, l := range lines(out) {
-		if f := strings.Fields(l); len(f) > 0 && want[f[0]] {
-			got = append(got, f[0])
+		if w := rowWord(l); want[w] {
+			got = append(got, w)
 		}
 	}
 	return got
@@ -1073,7 +1073,7 @@ func foregroundAt(t *testing.T, line, text string) []string {
 func rowOnTerminal(t *testing.T, out, ticker string) string {
 	t.Helper()
 	for _, l := range lines(out) {
-		if f := strings.Fields(plain(l)); len(f) > 0 && f[0] == ticker {
+		if rowWord(plain(l)) == ticker {
 			return l
 		}
 	}

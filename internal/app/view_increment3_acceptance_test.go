@@ -50,7 +50,7 @@ func errorZone(t *testing.T, frame string, tickers ...string) []string {
 	ls := lines(frame)
 	last := -1
 	for i, l := range ls {
-		if f := strings.Fields(l); len(f) > 0 && is[f[0]] {
+		if is[rowWord(l)] {
 			last = i
 		}
 	}

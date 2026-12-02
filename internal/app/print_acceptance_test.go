@@ -425,13 +425,12 @@ func linesStarting(out, prefix string) int {
 }
 
 // rowIndex returns the index of the one line of the table whose first word is
-// the ticker.
+// the ticker, after the view's cursor mark `▸` on the cursor row (D121).
 func rowIndex(t *testing.T, out, ticker string) int {
 	t.Helper()
 	found := -1
 	for i, l := range lines(out) {
-		f := strings.Fields(l)
-		if len(f) > 0 && f[0] == ticker {
+		if rowWord(l) == ticker {
 			if found >= 0 {
 				t.Fatalf("more than one line for row %s in:\n%s", ticker, out)
 			}
@@ -444,9 +443,20 @@ func rowIndex(t *testing.T, out, ticker string) int {
 	return found
 }
 
+// rowLine is the line of the row, with the view's cursor mark `▸` (D121)
+// written as a space, so that its words and the places of its columns read
+// as on any other row.
 func rowLine(t *testing.T, out, ticker string) string {
 	t.Helper()
-	return lines(out)[rowIndex(t, out, ticker)]
+	return withoutCursorMark(lines(out)[rowIndex(t, out, ticker)])
+}
+
+// withoutCursorMark writes the cursor mark that starts a line as a space.
+func withoutCursorMark(l string) string {
+	if strings.HasPrefix(strings.TrimLeft(l, " "), "▸") {
+		return strings.Replace(l, "▸", " ", 1)
+	}
+	return l
 }
 
 // lineIndex returns the index of the one line that holds exactly text.

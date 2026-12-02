@@ -141,8 +141,8 @@ func listOnScreen(f string) []string {
 			got = append(got, "")
 			continue
 		}
-		if fl := strings.Fields(l); len(fl) > 0 && is[fl[0]] && fl[0] != "Brasil" && fl[0] != "US" {
-			got = append(got, fl[0])
+		if w := rowWord(l); is[w] && w != "Brasil" && w != "US" {
+			got = append(got, w)
 		}
 	}
 	return got
@@ -285,13 +285,14 @@ func TestS2_10_View_NarrowerSummaryLeavesOutWholeEntriesFromTheRight(t *testing.
 func TestS9_11_View_LeftAndRightDoNothing(t *testing.T) {
 	for _, key := range []string{deps.KeyLeft, deps.KeyRight} {
 		t.Run(key, func(t *testing.T) {
-			// Given: scrolled down by one
+			// Given: scrolled, by moving the cursor down past the screen
+			// (D121)
 			v, f := scrollView(t)
 			top := firstVisible(t, f)
-			v.send(deps.KeyDown)
+			scrollByCursor(t, v, f)
 			before := v.settled()
-			if got := firstVisible(t, before.text()); got != top+1 {
-				t.Fatalf("given not established: the down arrow put row %d first, want %d", got+1, top+2)
+			if got := firstVisible(t, before.text()); got <= top {
+				t.Fatalf("given not established: the list did not scroll (row %d first)", got+1)
 			}
 			requests := v.src.total()
 

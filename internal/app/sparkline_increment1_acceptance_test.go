@@ -123,7 +123,7 @@ func widestRow(f string, tickers ...string) int {
 	n := 0
 	for _, tk := range tickers {
 		for _, l := range lines(f) {
-			if fs := strings.Fields(l); len(fs) > 0 && fs[0] == tk {
+			if rowWord(l) == tk {
 				if c := utf8.RuneCountInString(strings.TrimRight(l, " ")); c > n {
 					n = c
 				}
@@ -235,7 +235,7 @@ func TestS10_3_View_NoKeyOpensAnAlertDetailOrNews(t *testing.T) {
 			switch {
 			case len(fs) == 0 || l == st:
 			case hasRow(l, "PETR4") || hasRow(l, "VALE3") || hasRow(l, "AAPL"):
-				rows = append(rows, fs[0])
+				rows = append(rows, rowWord(l))
 			case fs[0] == "TICKER":
 				var words []string
 				for _, w := range fs {

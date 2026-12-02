@@ -34,7 +34,7 @@ func firstRow(t *testing.T, frame string, tickers ...string) int {
 		want[tk] = true
 	}
 	for i, l := range lines(frame) {
-		if f := strings.Fields(l); len(f) > 0 && want[f[0]] {
+		if want[rowWord(l)] {
 			return i
 		}
 	}
@@ -211,7 +211,7 @@ func noHeaderBetween(t *testing.T, frame string, allowed []string, tickers ...st
 	ls := lines(frame)
 	first, last := -1, -1
 	for i, l := range ls {
-		if f := strings.Fields(l); len(f) > 0 && is[f[0]] {
+		if is[rowWord(l)] {
 			if first < 0 {
 				first = i
 			}
@@ -222,8 +222,7 @@ func noHeaderBetween(t *testing.T, frame string, allowed []string, tickers ...st
 		t.Fatalf("no row of %v in:\n%s", tickers, frame)
 	}
 	for _, l := range ls[first : last+1] {
-		f := strings.Fields(l)
-		if len(f) == 0 || is[f[0]] || allowedHeader(l) {
+		if strings.TrimSpace(l) == "" || is[rowWord(l)] || allowedHeader(l) {
 			continue
 		}
 		t.Errorf("a line among the rows is neither a row nor an allowed header: %q\n%s", l, frame)
