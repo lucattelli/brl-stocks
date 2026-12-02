@@ -149,8 +149,9 @@ func (v View) dimCell(in market.Instrument, i int, c string) string {
 			}
 		}
 	case 8:
+		// The stale mark is in the palette's yellow, not dim (D126).
 		if t, mark, ok := strings.Cut(c, " "); ok {
-			return v.styled(dim, t) + " " + mark
+			return v.styled(dim, t) + " " + v.styled(yellow, mark)
 		}
 		return v.styled(dim, c)
 	}
@@ -608,7 +609,7 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 					_, pct := change(v.Snap[l.in].Quote)
 					c = v.changeCell(c, val, pct)
 				case 9:
-					c = v.paint(c, val, 2)
+					c = v.sparkCell(v.Snap[l.in].Quote, c)
 				}
 			}
 			if n > 0 {
@@ -714,15 +715,7 @@ var blocks = []rune("▁▂▃▄▅▆▇█")
 // eight evenly spaced levels between the lowest and the highest drawn, a
 // flat line all `▄`. "" when the series has no prices in the session.
 func Sparkline(q *market.Quote, width int) string {
-	var pts []market.Point
-	s := q.Session
-	for _, p := range q.Series {
-		if !s.Start.IsZero() && (p.T.Before(s.Start) || (!s.End.IsZero() && p.T.After(s.End))) {
-			continue // outside the regular session (S10.9)
-		}
-		pts = append(pts, p)
-	}
-	pts = market.Downsample(pts, width)
+	pts := sparkPoints(q, width)
 	if len(pts) == 0 {
 		return ""
 	}
@@ -739,6 +732,46 @@ func Sparkline(q *market.Quote, width int) string {
 		out[i] = blocks[level]
 	}
 	return string(out)
+}
+
+// sparkPoints are the prices a sparkline of width characters draws, one per
+// character: the regular session's, sampled evenly (D104, D125).
+func sparkPoints(q *market.Quote, width int) []market.Point {
+	var pts []market.Point
+	s := q.Session
+	for _, p := range q.Series {
+		if !s.Start.IsZero() && (p.T.Before(s.Start) || (!s.End.IsZero() && p.T.After(s.End))) {
+			continue // outside the regular session (S10.9)
+		}
+		pts = append(pts, p)
+	}
+	return market.Downsample(pts, width)
+}
+
+// sparkCell colours a sparkline drawn as c, character by character: green
+// when its price is above the previous close, red when below, none when
+// equal (D25, D117).
+func (v View) sparkCell(q *market.Quote, c string) string {
+	if !v.Colour || c == "" {
+		return c
+	}
+	chars := []rune(c)
+	pts := sparkPoints(q, len(chars))
+	if len(pts) != len(chars) {
+		return c
+	}
+	var b strings.Builder
+	for i, r := range chars {
+		switch {
+		case pts[i].V > q.PrevClose:
+			b.WriteString(green + string(r) + reset)
+		case pts[i].V < q.PrevClose:
+			b.WriteString(red + string(r) + reset)
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // Cause gives the one line that says why rows were not updated, or "" when
