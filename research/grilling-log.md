@@ -222,7 +222,7 @@ The four assumptions of the view's review (2026-12-01) were raised as spec propo
 
 _Questions waiting on research or on the user, and what they wait on._
 
-Last round: Round 23 (Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
+Last round: Round 24 (Q132–Q135, slice 6 increment 1; Round 23 was Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
 
 Reopened on 2026-11-23 by the design exploration (D37 stands for the behaviour agreed up to Q37).
 
@@ -263,6 +263,11 @@ Open, from a review of the view on 2026-12-01 with the user's own watchlist (18 
 - Q126 (Round 22, spec proposals P67–P71, from the independent review of the spec change) is answered: D131. Open proposals: 0.
 - The spec is approved again (D132). Slices A to D are planned as slices 6 to 9 (Build status); the scope check and the boundary's critic were run on 2026-12-01.
 - Q127–Q131 (Round 23, the planning of slices 6 to 9) are answered: D133–D137. The spec was updated for D136 and D137 (S16.29, S1.38: 299 criteria); the approval stands. Next: `build-increment`, slice 6 increment 1.
+- Asked in Round 24, from slice 6 increment 1 (PR on `slice6/1`); the stack is built on the recommended answers:
+  - Q132 — control characters in a group name, written raw by `print`. Waits: nothing is built for it.
+  - Q133 — the colour of a zero count in a group's digest (built: uncoloured).
+  - Q134 — a row whose change value shows as zero but whose percent does not, in the digest (built: counted by the value, as the row's colour is).
+  - Q135 — a group header wider than the screen (built: cut at the screen's edge like any line).
 - Waiting on `plan-slice` (technical, in the spec's handover): how a test reads bold, dim, reverse video and yellow from the screen, and how it moves the 2 seconds of the price flash.
 - A fault to look at, not a question: on 2026-12-01 the view showed `source answer not understood: summary not updated` while all three summary entries had values.
 
