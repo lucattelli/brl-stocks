@@ -1,7 +1,7 @@
 # brl-stocks (stock monitor TUI) — Specification
 
-Status: approved, 2026-11-24 (D80), as updated for D79; updated afterwards for D81 (7.3, S6.11) and for D92–D96 (7.1, 7.3, S2.9, S2.10, S9.6, S9.7, S9.11, S12.6–S12.8, S15.10, S18.5, S18.6), and S7.10 and S11.20 (transitions of 6.3 and 6.4 that had no criterion, found by slice 3's scope check), and for D98 (6.3), and for D99–D102 (6.3, 7.2, 7.3, QR11), and S10.4–S10.10 (the sparkline as 7.3 already states it, with no criterion, found by slice 4's scope), and for D104–D107 (7.3, S10.11–S10.22), and for D108–D110 (QR8, S15.3, 7.3, S10.20, S10.23), and for D111–D113 (4, 5, 6.1, S5.3, S5.8, S5.9, S5.13–S5.17, S13.5, 10, 12), and the approval stands. Earlier approvals: D52, D67, D72, D78. Open proposals: 0.
-Source: `research/grilling-log.md` (decisions D1–D113, facts F1–F47).
+Status: approved, 2026-12-01 (D132), as updated for D114–D127 (the review of the view: 2 non-goals, 3, 7.3, 7.4, 8 (surfaces), S1.16–S1.37, S2.4, S2.11, S4.5–S4.8, S5.5, S5.18, S9.6–S9.8, S9.12–S9.46, S10.4–S10.8, S10.21, S10.24–S10.27, S12.7, S12.8, S13.8, S13.25–S13.29, S16.3, S16.5–S16.28, 10), with proposals P57–P66, settled as D128–D130, and, from the independent review of the change, P67–P71, settled as D131. Before that: approved, 2026-11-24 (D80), as updated for D79; updated afterwards for D81 (7.3, S6.11) and for D92–D96 (7.1, 7.3, S2.9, S2.10, S9.6, S9.7, S9.11, S12.6–S12.8, S15.10, S18.5, S18.6), and S7.10 and S11.20 (transitions of 6.3 and 6.4 that had no criterion, found by slice 3's scope check), and for D98 (6.3), and for D99–D102 (6.3, 7.2, 7.3, QR11), and S10.4–S10.10 (the sparkline as 7.3 already states it, with no criterion, found by slice 4's scope), and for D104–D107 (7.3, S10.11–S10.22), and for D108–D110 (QR8, S15.3, 7.3, S10.20, S10.23), and for D111–D113 (4, 5, 6.1, S5.3, S5.8, S5.9, S5.13–S5.17, S13.5, 10, 12). Earlier approvals: D52, D67, D72, D78, D80. Open proposals: 0.
+Source: `research/grilling-log.md` (decisions D1–D132, facts F1–F47).
 
 Each requirement cites the decision (D#) or fact (F#) it comes from. Anything the log does not decide is marked as a proposal (P#) and listed in section 11.
 
@@ -30,13 +30,13 @@ This spec says what the product does, not how it is built. It names no language,
 - Portfolio: positions, amounts, cost, returns (D3).
 - Analysis, fundamentals, news (D3, D13).
 - Alerts (D13).
-- A detail view with a chart (D13).
+- A detail view with a chart (D13). The cursor row of the view selects nothing and opens nothing (D121).
 - Editing the watchlist inside the app (D12).
 - Currency conversion (D10).
 - Real-time B3 quotes, or any paid data (D4, D5).
 - A stored price history (D20).
 - A custom output template for the one-shot mode (D18).
-- Keys beyond those listed in section 7.3 (D32).
+- Keys beyond those listed in section 7.3 (D32, D122).
 - Writing, creating or repairing the config file (D35).
 - More than 20 tickers as a design target (D8).
 - Forking or adopting an existing tool (D21).
@@ -72,6 +72,10 @@ Terms from the log's glossary come first, unchanged. The others are terms the de
 | *Stale* | A row whose last fetch failed, or whose market is open and whose last successful fetch is older than two refresh intervals (D40) |
 | *Block* | The source is rate-limiting or refusing the tool (D38) |
 | *Not found* | The source does not know the ticker (D39) |
+| *Cursor row* | The one row of the view that carries the mark `▸`; the keys that used to scroll move it (D121) |
+| *Range bar* | Eight characters between a row's day low and high that show where the last price sits between them (D119, D124) |
+| *Digest* | The part of a group header after the name: the number of rows, and how many are up and down (D127) |
+| *Dim, bold, reverse* | Ways a terminal can draw text besides colour. Together with colour they are the view's styling (D116) |
 
 ## 4. Domain model
 
@@ -317,35 +321,42 @@ Layout, top to bottom: summary line; column header; rows, under group headers; e
 ```
 IBOV 158.432 +0,32%    S&P 500 6,812.40 -0.11%    USD/BRL 5,4321 +0,08%
 
-TICKER  NAME                     LAST          CHANGE      LOW     HIGH  TIME        TODAY
-PETR4   Petrobras PN         R$ 38,42   +0,31  +0,81%    38,02    38,60  10:26       ▂▃▅▆▅▇▆▇▇▆
-AAPL    Apple Inc.         US$ 229.87   -1.12  -0.48%   228.90   231.40  20/11       ▇▆▅▅▃▂▃▂▂▃
-Brasil
-VALE3   Vale ON              R$ 61,07   +0,00  +0,00%    60,80    61,55  10:14 !12m  ▅▅▆▅▅▄▅▅▅▅
-XXXX9   —                   not found       —       —        —        —  —
-US
-MSFT    Microsoft Corp     US$ 512.30   +2.05  +0.40%   509.10   513.00  20/11       ▃▄▄▅▆▆▇▇▇▇
+  TICKER  NAME                  LAST          CHANGE      LOW               HIGH  TIME        TODAY
+▸ PETR4   Petrobras PN      R$ 38,42   +0,31  +0,81%    38,02  ├───●──┤    38,60  10:26       ▂▃▃▄▅▅▆▅▆▇▆▇▇▆▇▇▇▆▆▆
+  AAPL    Apple Inc.      US$ 229.87   -1.12  -0.48%   228.90  ├──●───┤   231.40  20/11       ▇▇▆▆▅▅▅▄▃▃▂▂▃▃▂▂▂▂▃▃
+
+  Brasil (2) · 0▲ 0▼
+  VALE3   Vale ON           R$ 61,07   +0,00  +0,00%    60,80  ├──●───┤    61,55  10:14 !12m  ▅▅▅▆▆▅▅▅▅▄▄▅▅▅▅▅▅▅▅▅
+  XXXX9   —                not found       —       —        —                  —  —
+
+  US (1) · 1▲ 0▼
+  MSFT    Microsoft Corp  US$ 512.30   +2.05  +0.40%   509.10  ├────●─┤   513.00  20/11       ▃▃▄▄▄▅▅▅▆▆▆▆▇▇▇▇▇▇▇▇
 
 source unreachable: 1 row not updated · next attempt 10:43
-B3 open · US closed · sort: file order · ? help
+● B3 open · ○ US closed · sort: file order · updated 10:42 · ? help
 ```
 
 - **Summary line.** Fixed above the watchlist; it does not scroll (D11). Its entries are labelled `IBOV`, `S&P 500` and `USD/BRL` (D71). Each entry shows its value and day change percent; indices carry no currency symbol; USD/BRL has four decimals (D50). The Ibovespa is shown in whole points and the S&P 500 with two decimals, as the examples in D51 show them (D65). Each entry's percent follows the format of its entry (D51). When the terminal is too narrow for the whole line, each entry's percent is left out first, then whole entries from the right; an entry is never cut (D96).
-- **Row.** Ticker, name, last price, day change (value and percent), day low and high, quote time (D9), then the sparkline (D13).
+- **Row.** Ticker, name, last price, day change (value and percent), day low, range bar, day high, quote time (D9, D119), then the sparkline (D13).
+- **Margin and cursor row.** The column header and every line of the list start after a margin of two cells (D130). One row is the cursor row: `▸` stands in the first cell of its margin and its ticker is bold (D121). `j`, `k` and the up and down arrows move the cursor, and the list scrolls to keep the cursor row in sight; the cursor does nothing else (D121). The cursor rests on rows only and passes over group headers; it starts on the first row; at the first and the last row the key that would leave the list does nothing; it stays on its ticker across a sort, a refresh, `g` and a config change, and goes to the first row when that ticker has left the watchlist (D128).
+- **Name.** The name column is as wide as the longest name shown, at most 24 characters. A longer name is cut to the column's width and its last character is `…`; no suffix is removed (D127, D130). On a narrow terminal the column goes to 12 characters in one step, with no width in between (D118, D131).
+- **Range bar.** Between the day low and the day high: `├`, six positions, `┤`, with `●` at the position nearest to the last price and `─` at the others (D119, D124). The six positions are evenly spaced from the low (first) to the high (last); a price exactly halfway between two positions takes the higher, and a last price outside the range takes the nearest end (D130). When low equals high the `●` is at the third position (D124). The bar has no colour (D124) and no column heading; a not-found row and a row with no data yet have no bar, the place is blank (D130).
 - **Alignment.** In every row, the ticker and the name start at the same position; the last price, the change value, the percent, the low and the high each end at the same position; the quote time starts at the same position (D18, D71).
 - **Currency.** B3 prices carry `R$`, US prices `US$`; nothing is converted (D10).
 - **Numbers.** Each row uses the format of its currency: R$ rows a comma for decimals and a dot for thousands (`R$ 1.038,42`), US$ rows a dot for decimals and a comma for thousands (`US$ 1,229.87`). This covers the amounts in the row's currency: the price, the change value and the day low and high (D46). The day change percent is not an amount in a currency; it follows the same format (D64). Prices, including the day low and high, have two decimals (D46); so have the change value and the percent (D65). Only the last price carries the currency symbol, followed by one space; values are rounded half away from zero; a minus sign is the plain hyphen; a change of zero reads `+0,00` or `+0.00` (D66). In the summary line, each entry uses the format of its market, and USD/BRL the R$ format (D51).
-- **Day change.** Always with a sign. Green when up, red when down, from the terminal's own palette; no colour when zero (D25, D50). No colour at all when `NO_COLOR` is set (D25).
-- **Quote time.** In the machine's local time, as `HH:MM`; as `DD/MM` when the quote is not from today (D50).
-- **Sparkline.** The regular session of the current or last trading day, 10 characters wide, earliest on the left, in the colour of the day change (D13, D50). The prices so far are sampled evenly into the 10 characters, always keeping the first and the latest; fewer than 10 prices take one character each, from the left (D104). Each price is drawn with one of the eight blocks `▁▂▃▄▅▆▇█`, on a linear scale from the lowest of the prices it draws (`▁`) to the highest (`█`), with the eight levels evenly spaced, each price at the nearest level, and a price exactly halfway between two levels at the higher one (D110); a flat line is all `▄` (D105). For a not-found row, a row with no data yet and a quote whose series has no prices, the sparkline column is blank, not `—`; a stale row and a cached row keep the sparkline of their last successful fetch (D106). The column's header is `TODAY`, starting at the sparkline's column (D109), dropped with the column; the sparkline starts at the same position in every row, two spaces after the widest quote time with its stale mark (D107).
+- **Day change.** Always with a sign. Green when up, red when down, from the terminal's own palette; no colour when zero (D25, D50). The change value and the percent are bold when the percent is 3.00% or more in either direction, and dim when it is under 0.25%; both thresholds are fixed (D123). The thresholds are compared with the percent as it is shown, with two decimals: `+3,00%` is bold, `-0.24%` is dim, `+0,25%` is neither (D130).
+- **Styling.** Colour, bold, dim and reverse video are the view's styling. When `NO_COLOR` is set the view has none of them, and every line reads the same without (D25, D116). Dim on a terminal: the column header, each row's currency symbol, its name and its quote time (D127). A stale mark is in the palette's yellow and not dim (D126). Text is dim or not: two causes do not add up (D129).
+- **Quote time.** In the machine's local time, as `HH:MM`; as `DD/MM` when the quote is not from today (D50). The column stays on every row; the time is dim (D126).
+- **Sparkline.** The regular session of the current or last trading day, earliest on the left (D13, D50). It is 20 characters wide when every column fits at full width with it, and 10 otherwise, nothing in between (D125). The prices so far are sampled evenly into its characters, always keeping the first and the latest; fewer prices than characters take one character each, from the left (D104, D125). Each price is drawn with one of the eight blocks `▁▂▃▄▅▆▇█`, on a linear scale from the lowest of the prices it draws (`▁`) to the highest (`█`), with the eight levels evenly spaced, each price at the nearest level, and a price exactly halfway between two levels at the higher one (D110); a flat line is all `▄` (D105). Each character has its own colour: green when its price is above the previous close, red when below, none when equal (D117). For a not-found row, a row with no data yet and a quote whose series has no prices, the sparkline column is blank, not `—`; a stale row and a cached row keep the sparkline of their last successful fetch (D106). The column's header is `TODAY`, starting at the sparkline's column (D109), dropped with the column; the sparkline starts at the same position in every row, two spaces after the widest quote time with its stale mark (D107).
+- **Price flash.** When a refresh changes a row's last price, the price is in reverse video for 2 seconds; not when the view starts, and not on a row's first quote (D127). What is compared is the price as shown; summary entries do not flash (D130). A row's first quote is the first answer the source gives for it in this run: a price read from the cache and replaced by that answer does not flash (D131).
 - **Stale row.** `!` and the age since the last successful fetch after the quote time: `!45s`, `!12m`, `!3h`, `!2d` (D19, D40, D50).
 - **Not found.** "not found" in place of the price; `—` in the other data columns (D39, D50).
 - **No data yet.** `—` in every data column (D50).
-- **Group header.** The group's name on its own line above its rows; tickers outside groups come first with no header (D16, D42).
-- **Closed market.** The status line gives the state of each market: `B3 open · US closed`. While the tool has no quote for any instrument of a market, the word is `unknown` (D74). Rows of a closed market show the last close; they are stale only if their last fetch failed (D15, D40, D47).
-- **Error line.** At most one line, whatever the number of problems (D19). It gives the cause, the number of rows affected and the time of the next attempt, as `HH:MM` in local time (D79). Summary entries are not rows and are not counted; when only summary entries failed, the line says `summary not updated` instead of a number (D81). The cause is one of four fixed phrases: `source unreachable` (no connection, timeout, server error), `source is rate-limiting`, `source refused access`, `source answer not understood` (D71). When several problems exist, it shows the first of: config problem, block, failed fetches. Not-found rows do not raise it (D50). A config problem reads `invalid config <path>, last valid watchlist kept: <problem>`, `config <path> was deleted: showing the last watchlist` or `cannot read the config <path>: <error>`, with the home folder written `~` (D101).
-- **Status line.** Market states, current sort, during a block the time of the next attempt, and any warning (D38, D47, D50). A warning is shortened to fit: the home folder is written `~`, and the wording is short, as in `no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`. When a warning still does not fit, the current sort is left out before the warning is cut (D95).
-- **Narrow terminal.** Columns are dropped in this order as the width shrinks: sparkline, day low and high, name, day change value. Ticker, last price, day change percent and quote time always remain. The view follows a resize (D50).
+- **Group header.** On its own line above the group's rows: the name, then a digest, as in `Tech (14) · 9▲ 5▼`: the number of rows, the rows up and the rows down (D16, D127). A row counts as up or down by its day change as shown; a change shown as zero, a not-found row and a row with no data yet count in the number of rows only; both counts are always written (D130). The header is bold, `9▲` green and `5▼` red (D127, D130). A blank line stands above each group header, except when the header is the first line of the list (D127). Tickers outside groups come first with no header (D16, D42).
+- **Closed market.** The status line gives the state of each market, each after a dot: `● B3 open · ○ US closed`, `●` in green for an open market, `○` otherwise (D47, D127). While the tool has no quote for any instrument of a market, the word is `unknown` (D74), after `○` (D130). Rows of a closed market show the last close; they are stale only if their last fetch failed (D15, D40). While another market is open, a row of a closed market is dim; when all markets are closed no row is dimmed for it; summary entries are never dimmed (D120). The dimming covers the row's ticker, last price, day low, range bar and day high; its change value, percent and sparkline keep their own colour and styling, and the cursor row's ticker stays bold (D120, D129) and is not dim (D131). `○` has no colour and is not dim (D131).
+- **Error line.** At most one line, whatever the number of problems (D19), in the palette's yellow (D127). It gives the cause, the number of rows affected and the time of the next attempt, as `HH:MM` in local time (D79). Summary entries are not rows and are not counted; when only summary entries failed, the line says `summary not updated` instead of a number (D81). The cause is one of four fixed phrases: `source unreachable` (no connection, timeout, server error), `source is rate-limiting`, `source refused access`, `source answer not understood` (D71). When several problems exist, it shows the first of: config problem, block, failed fetches. Not-found rows do not raise it (D50). A config problem reads `invalid config <path>, last valid watchlist kept: <problem>`, `config <path> was deleted: showing the last watchlist` or `cannot read the config <path>: <error>`, with the home folder written `~` (D101).
+- **Status line.** In this order: market states; current sort, followed by `· no groups` while groups are off (D122); the range of rows on screen, only when the list does not fit; during a block the time of the next attempt; any warning; `updated HH:MM`; `? help` (D38, D47, D50, D127, D130). The row range reads `rows 1–16 of 18 ↓`: it counts rows, not group headers, and ends with `↑`, `↓` or `↑↓` for the sides that hold rows off screen (D127, D130). `updated` gives the time of the most recent successful fetch among rows and summary entries, one read from the cache at start included, in local time, as `DD/MM` when it is not from today; it is absent while there is none (D127, D130). A warning is shortened to fit: the home folder is written `~`, and the wording is short, as in `no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`. A status line too wide leaves out, in this order: the help hint, `updated`, the sort, the row range; market states and warnings stay, and so does the time of the next attempt (D131); the sort is left out before a warning is cut (D95, D127).
+- **Narrow terminal.** As the width shrinks: the sparkline goes from 20 characters to 10 (D125); the name column shrinks to 12 characters; then columns are dropped in this order: range bar, day low and high, sparkline, name, day change value (D118, D124). Ticker, last price, day change percent and quote time always remain. The view follows a resize (D50).
 - **Language.** Interface text is in English (D50).
 
 Keys (D32):
@@ -354,26 +365,30 @@ Keys (D32):
 |---|---|---|
 | `q` | Quit, with exit status 0, leaving the terminal as it was found. Ctrl+C does the same | D32, D50 |
 | `r` | Refresh now (see 6.3) | D32, D38 |
-| `s` | Cycle the sort: file order → day change (percent, highest first) → ticker (A to Z) → file order | D31, D50 |
-| up and down arrows, `j`/`k` | Scroll by one screen line, a row or a group header alike, when the rows do not fit | D32, D50, D93 |
+| `s` | Cycle the sort: file order → day change (percent, highest first) → ticker (A to Z) → file order. The header of the sorted column carries a mark: `CHANGE ▼` by day change, `TICKER ▲` by ticker, none in file order | D31, D50, D127 |
+| up and down arrows, `j`/`k` | Move the cursor to the row above or below; the list scrolls to keep the cursor row in sight | D32, D121 |
+| `g` | Turn groups off and on. With groups off, the group headers disappear and all rows form one list in the current sort | D122 |
 | `?` | Show the list of keys; any key closes it | D32, D50 |
 
-Any other key does nothing while the help is closed (D32); so do the left and right arrows (D92). Sorting works inside each group; groups keep the file's order; rows without a quote go last; the sort is not remembered between runs (D50).
+Any other key does nothing while the help is closed (D32); so do the left and right arrows (D92). With groups on, sorting works inside each group and groups keep the file's order; rows without a quote go last; the sort is not remembered between runs (D50). With groups off, every row of the file is in the one list, a ticker that is in two groups twice; in file order the list is the file's order without the headers; rows without a quote go last in the whole list; groups are on again at the next start (D130).
 
 ### 7.4 One-shot table
 
 ```
 IBOV 158.432 +0,32%    S&P 500 6,812.40 -0.11%    USD/BRL 5,4321 +0,08%
 
-TICKER  NAME                     LAST          CHANGE      LOW     HIGH  TIME
-PETR4   Petrobras PN         R$ 38,42   +0,31  +0,81%    38,02    38,60  10:26
-Brasil
-VALE3   Vale ON              R$ 61,07   +0,00  +0,00%    60,80    61,55  10:14 !12m
+TICKER  NAME                     LAST          CHANGE      LOW               HIGH  TIME
+PETR4   Petrobras PN         R$ 38,42   +0,31  +0,81%    38,02  ├───●──┤    38,60  10:26
+
+Brasil (1) · 0▲ 0▼
+VALE3   Vale ON              R$ 61,07   +0,00  +0,00%    60,80  ├──●───┤    61,55  10:14 !12m
 
 B3 open · US closed
 ```
 
-The summary line, a header row, the columns of the standard row without the sparkline, group names on their own lines, and a last line with the state of each market; numbers are formatted and columns aligned as in the view (D46, D51, D71); stale and not-found rows are marked as in the view (D15, D18, D50). The cause of a failure and any warning go to the error stream, one line each, so that standard output stays a table (D19, D50). The failure line gives what the view's error line gives: the cause phrase, the number of rows not updated and the time of the next attempt; with several problems, one line, chosen as in the view (D76). A quote time not from today reads `DD/MM`, as in the view (D75). Colour follows D25: none when the output is piped or `NO_COLOR` is set.
+The summary line, a header row, the columns of the standard row without the sparkline, group headers on their own lines, and a last line with the state of each market; numbers are formatted and columns aligned as in the view (D46, D51, D71); stale and not-found rows are marked as in the view (D15, D18, D50). The cause of a failure and any warning go to the error stream, one line each, so that standard output stays a table (D19, D50). The failure line gives what the view's error line gives: the cause phrase, the number of rows not updated and the time of the next attempt; with several problems, one line, chosen as in the view (D76). A quote time not from today reads `DD/MM`, as in the view (D75). Colour follows D25: none when the output is piped or `NO_COLOR` is set.
+
+From the view's review, the table takes the changes to a row's text and to the group header's text, and nothing else (D115): a name longer than 24 characters is cut to 24 with `…` as its last character (D127, D130); the range bar stands between the day low and high in every row with a quote (D119, D130); a group header carries its digest and has a blank line above it, except as the first line under the column header (D127). The table has no margin, no cursor, no bold, dim or reverse text, no dots before the market states, no sort and no rule that drops or shrinks a column; its only colour is the day change's (D25, D115). The quote-time column is unchanged: D126 changes only its styling.
 
 ### 7.5 One-shot JSON
 
@@ -445,7 +460,7 @@ One JSON document on standard output (D18). Shape (D43):
 | at full width | always: the table drops no column (7.4) |
 | until its first quote arrives | when no quote arrives during the call (D50) |
 | the error line; a warning in the status line | a line on the error stream (D19, D50); a warning is a line of its own, so "exactly one error line" counts the lines that give a cause (7.4) |
-| the status line reads (market states) | the last line of the table (D47, D50) |
+| the status line reads (market states) | the last line of the table, without the dots (D47, D50, D115) |
 | the status line shows the time of the next attempt | the line on the error stream that gives the cause (D76) |
 | `r` is pressed | `brl-stocks print --refresh` is run (D23, D38, D50) |
 | a refresh runs, a refresh succeeds or fails | the fetches of one `brl-stocks print` call |
@@ -473,6 +488,28 @@ As the user, I want a full-screen view of my watchlist, so that I see the price 
 - **S1.13** [view, print] Given a B3 row whose day change is exactly zero, when the row is drawn, then the change value reads `+0,00`. (D50, D66)
 - **S1.14** [view, print] Given a B3 row whose last price is 38.425, when the row is drawn, then the price reads `R$ 38,43`. (D46, D66)
 - **S1.15** [view, print] Given a B3 row whose day low is 38.02, when the row is drawn, then the low reads `38,02`, with no currency symbol. (D46, D66)
+- **S1.16** [view, print] Given a row whose name has 30 characters, when the row is drawn at full width, then the name shown has 24 characters and the last of them is `…`. (D127, D130)
+- **S1.17** [view] Given a row whose name has 24 characters and a terminal one cell too narrow for every column with that name whole and a 10-character sparkline, when the view is drawn, then the name column is 12 characters wide. (D118, D131)
+- **S1.18** [view] Given a terminal too narrow for every column with a 12-character name, but wide enough without the range bar, when the view is drawn, then no row has a range bar. (D124)
+- **S1.19** [view] Given a terminal too narrow for every column with a 12-character name, but wide enough without the range bar, when the view is drawn, then the rows show the day low, the day high and the sparkline. (D124)
+- **S1.20** [view] Given a terminal too narrow for the rows without the range bar, but wide enough without the day low and high as well, when the view is drawn, then the rows show no day low and no day high. (D118)
+- **S1.21** [view] Given a terminal too narrow for the rows with a 12-character name and no range bar, day low and high or sparkline, but wide enough without the name, when the view is drawn, then the rows show no name. (D118)
+- **S1.22** [view, print] Given a row with day low 10.00, day high 20.00 and last price 20.00, when the row is drawn at full width, then `├─────●┤` stands between the low and the high. (D115, D119, D124)
+- **S1.23** [view, print] Given a row with day low 10.00, day high 20.00 and last price 14.00, when the row is drawn at full width, then the range bar reads `├──●───┤`. (D124, D130)
+- **S1.24** [view, print] Given a row whose day low, day high and last price are all 10.00, when the row is drawn at full width, then the range bar reads `├──●───┤`. (D124)
+- **S1.25** [view, print] Given a not-found row, when the row is drawn at full width, then it has no range bar. (D130)
+- **S1.26** [view] Given the view open on a terminal and a row that shows the price 38,42 from a refresh of this run, when the next refresh brings the price 38,50, then the row's price is in reverse video. (D127, D130)
+- **S1.27** [view] Given a price shown in reverse video after a refresh changed it, when 2 seconds have passed since that refresh, then the price is no longer in reverse video. (D127)
+- **S1.28** [view] Given no cache, when the view starts and a row's first quote arrives, then the row's price is not in reverse video. (D127)
+- **S1.29** [view] Given a watchlist with rows, when the view starts, then `▸` stands before the first row's ticker and before no other. (D121, D128, D130)
+- **S1.30** [view] Given more rows than fit the screen and the cursor on the last row on screen, when the down arrow is pressed, then the cursor row is on screen. (D121)
+- **S1.31** [view] Given a terminal too narrow for the rows without the range bar, but wide enough without the day low and high as well, when the view is drawn, then the rows show the sparkline. (D118)
+- **S1.32** [view] Given a terminal too narrow for the rows with a 12-character name and no range bar, day low and high or sparkline, but wide enough without the name, when the view is drawn, then the rows show the change value. (D118)
+- **S1.33** [view, print] Given a row whose name is `Apple Inc.`, when the row is drawn at full width, then the name reads `Apple Inc.`. (D127)
+- **S1.34** [view] Given a row with a quote, when it is drawn on a terminal at full width, then its range bar has no colour. (D124)
+- **S1.35** [view, print] Given a row with day low 10.00, day high 20.00 and last price 11.00, when the row is drawn at full width, then the range bar reads `├─●────┤`. (D130)
+- **S1.36** [view, print] Given a row with day low 10.00, day high 20.00 and last price 21.00, when the row is drawn at full width, then the range bar reads `├─────●┤`. (D130)
+- **S1.37** [view] Given a cache that holds the price 38,42 for a row, when the view starts on a terminal and the source's first answer brings the price 38,50, then the row's price is not in reverse video. (D127, D131)
 
 ### S2 — Summary line
 
@@ -481,13 +518,14 @@ As the user, I want the Ibovespa, the S&P 500 and USD/BRL always in sight, so th
 - **S2.1** [view, print] Given a config without a `summary` key, when the view is drawn, then a line above the watchlist shows Ibovespa, S&P 500 and USD/BRL, each with its value and day change percent. (D11, D50)
 - **S2.2** [view, print] Given `summary = ["USDBRL"]`, when the view is drawn, then the summary line shows only USD/BRL. (D11, D42)
 - **S2.3** [view, print] Given `summary = []`, when the view is drawn, then there is no summary line. (D42)
-- **S2.4** [view] Given more rows than fit the screen, when the user scrolls, then the summary line stays in place. (D11)
+- **S2.4** [view] Given more rows than fit the screen, when the cursor moves down until the list scrolls, then the summary line stays in place. (D11)
 - **S2.5** [view, print] Given an Ibovespa value of 158432.10, when the summary line is drawn, then the Ibovespa value reads `158.432`. (D51, D65)
 - **S2.6** [view, print] Given an S&P 500 value of 6812.4, when the summary line is drawn, then the S&P 500 value reads `6,812.40`. (D51, D65)
 - **S2.7** [view, print] Given a USD/BRL rate of 5.4321, when the summary line is drawn, then the USD/BRL value reads `5,4321`. (D50, D51)
 - **S2.8** [view, print] Given an Ibovespa day change of +0.32 percent, when the summary line is drawn, then its percent reads `+0,32%`. (D50, D51, D65)
 - **S2.9** [view] Given a terminal too narrow for the summary line with even one percent shown, but wide enough for all its entries without their percents, when the view is drawn, then each entry shows its label and value and no percent. (D96)
 - **S2.10** [view] Given a terminal too narrow for all summary entries even without their percents, when the view is drawn, then entries are left out from the right and every entry shown is whole. (D96)
+- **S2.11** [view] Given the view open on a terminal and a summary entry with a value, when a refresh brings a different value, then the entry is not in reverse video. (D130)
 
 ### S3 — Two markets, plain tickers, own currency
 
@@ -505,10 +543,14 @@ As the user, I want to write tickers the way I know them and see each price in i
 
 As the user, I want to split the watchlist into named groups, so that related tickers sit together. (D16)
 
-- **S4.1** [view, print] Given a config with the groups "Brasil" and "US" in that order, when the view is drawn, then each name appears as a header above its rows, in that order. (D16, D50)
+- **S4.1** [view, print] Given a config with the groups "Brasil" and "US" in that order, when the view is drawn, then each name starts a header line above its rows, in that order. (D16, D50)
 - **S4.2** [view, print] Given a config with no group, when the view is drawn, then no group header appears. (D16, D50)
 - **S4.3** [view, print] Given tickers outside groups and a group, when the view is drawn, then the tickers outside groups come first, with no header. (D42, D50)
 - **S4.4** [view, print] Given the same ticker in two groups, when a refresh runs, then the ticker is requested from the source once. (D50)
+- **S4.5** [view, print] Given a group "Tech" of 14 rows, of which 9 show a positive day change and 5 a negative one, when the view is drawn, then its header reads `Tech (14) · 9▲ 5▼`. (D115, D127)
+- **S4.6** [view, print] Given a group whose header is not the first line under the column header, when the view is drawn, then a blank line stands above its header. (D115, D127)
+- **S4.7** [view, print] Given a config whose first tickers are in a group, when the view is drawn, then that group's header follows the column header with no blank line between. (D115, D127)
+- **S4.8** [view, print] Given a group "Mix" of one row up, one row whose change shows as zero and one not-found row, when the view is drawn, then its header reads `Mix (3) · 1▲ 0▼`. (D127, D130)
 
 ### S5 — Automatic refresh, and markets that are closed
 
@@ -518,7 +560,7 @@ As the user, I want quotes refreshed by themselves while a market is open and le
 - **S5.2** [view] Given `refresh_seconds = 120` and an open market, when the view stays open for 10 minutes, then each row of that market is requested between 4 and 6 times. (D14, D42, D50)
 - **S5.3** [view] Given the US trading period ended more than 5 minutes ago and every US row has a quote, when the view stays open for 10 minutes, then no US row is requested. (D15, D50, D111, D113)
 - **S5.4** [view, print] Given the US market is closed, when the view is drawn, then US rows show the last close. (D15)
-- **S5.5** [view, print] Given the US market is closed and B3 is open, when the view is drawn, then the status line reads `B3 open · US closed`. (D15, D47)
+- **S5.5** [view] Given the US market is closed and B3 is open, when the view is drawn, then the status line starts with `● B3 open · ○ US closed`. On `print`: S13.14. (D15, D47, D127)
 - **S5.6** [view, print] Given a closed market whose rows were last fetched, with success, two days ago, when the view is drawn, then those rows carry no stale mark. (D40)
 - **S5.7** [view] Given a closed market and an open view, when the market's next session starts, then its rows are requested within one refresh interval without a key press. (D14, D15, D50)
 - **S5.8** [view] Given B3's trading period ended less than 100 minutes ago, when a refresh interval passes, then each B3 row is requested again. (D50, D111)
@@ -531,6 +573,7 @@ As the user, I want quotes refreshed by themselves while a market is open and le
 - **S5.15** [view] Given a weekday that is a holiday for a market, when the view stays open from before that market's usual open until its usual close, then each row of that market is requested at most twice. (D112)
 - **S5.16** [view] Given the source's answer at a market's usual open still carries the last session, and its answer 5 minutes later carries that day's session, when that second answer arrives, then the market is shown as open. (D112)
 - **S5.17** [view] Given a weekday that was a holiday for a market, when the view stays open until the next weekday's usual open, then that market's rows are requested within one refresh interval of that open. (D14, D112)
+- **S5.18** [view] Given no cache and a source that cannot be reached, when the view is drawn, then the status line starts with `○ B3 unknown · ○ US unknown`. (D74, D130)
 
 ### S6 — When a refresh fails
 
@@ -582,12 +625,47 @@ As the user, I want to reorder and scroll the list with a few keys, so that I fi
 - **S9.3** [view] Given the order by day change, when `s` is pressed once, then rows are ordered by ticker. (D31)
 - **S9.4** [view] Given the order by ticker, when `s` is pressed once, then rows are back in file order. (D31, D50)
 - **S9.5** [view] Given two groups and the order by day change, when the view is drawn, then each group's rows run from the highest percent to the lowest. (D50)
-- **S9.6** [view] Given more rows than fit the screen, when the down arrow or `j` is pressed, then the list scrolls down by one screen line, whether that line holds a row or a group header. (D32, D93)
-- **S9.7** [view] Given more rows than fit the screen and a scrolled list, when the up arrow or `k` is pressed, then the list scrolls up by one screen line, whether that line holds a row or a group header. (D32, D93)
-- **S9.8** [view] Given the view is open, when `?` is pressed, then the keys `q`, `r`, `s`, the scroll keys and `?` are listed with their actions. (D32)
+- **S9.6** [view] Given the cursor on a row that is not the last, when the down arrow or `j` is pressed, then the cursor is on the next row below. (D32, D121)
+- **S9.7** [view] Given the cursor on a row that is not the first, when the up arrow or `k` is pressed, then the cursor is on the next row above. (D32, D121)
+- **S9.8** [view] Given the view is open, when `?` is pressed, then the keys `q`, `r`, `s`, `g`, the cursor keys and `?` are listed with their actions. (D32, D122)
 - **S9.9** [view] Given the view is open, when a key outside that list is pressed, then nothing changes. (D32)
 - **S9.10** [view] Given two groups and the order by day change, when the view is drawn, then the groups are still in file order. (D50)
 - **S9.11** [view] Given the view is open and the list scrolled, when the left or right arrow is pressed, then nothing changes. (D92)
+- **S9.12** [view] Given two groups and the order by day change, when `g` is pressed, then no group header is shown. (D122)
+- **S9.13** [view] Given groups turned off, when `g` is pressed, then the group headers are shown again, each above its rows. (D122)
+- **S9.14** [view] Given the order by day change and groups turned off, when the view is drawn, then the status line shows `sort: day change · no groups`. (D122)
+- **S9.15** [view] Given the order by day change, when the view is drawn, then the column header reads `CHANGE ▼`. (D127)
+- **S9.16** [view] Given the order by ticker, when the view is drawn, then the column header reads `TICKER ▲`. (D127)
+- **S9.17** [view] Given file order, when the view is drawn, then the column header has neither `▲` nor `▼`. (D127)
+- **S9.18** [view] Given a config with 18 tickers and no group, on a screen with room for 16 of them, when the view starts, then the status line shows `rows 1–16 of 18 ↓`. (D127)
+- **S9.19** [view] Given a list that fits the screen, when the view is drawn, then the status line shows no row range. (D127)
+- **S9.20** [view] Given a config with 18 tickers and no group, on a screen with room for 16 of them, when the cursor is moved to the last row, then the status line shows `rows 3–18 of 18 ↑`. (D121, D127)
+- **S9.21** [view] Given a terminal wide enough for the whole status line, when the view is drawn, then the status line ends with `? help`. (D127)
+- **S9.22** [view] Given a terminal too narrow for the whole status line but wide enough for it without the help hint, when the view is drawn, then the status line has no `? help`. (D127)
+- **S9.23** [view] Given a terminal too narrow for the status line without the help hint but wide enough for it without the help hint and `updated`, when the view is drawn, then the status line has no `updated`. (D127)
+- **S9.24** [view] Given a source that answered at 10:42 local time today, when the view is drawn at full width, then the status line shows `updated 10:42`. (D127, D130)
+- **S9.25** [view] Given a group header between two rows and the cursor on the upper row, when the down arrow is pressed, then the cursor is on the lower row. (D128)
+- **S9.26** [view] Given the cursor on the last row, when the down arrow is pressed, then nothing changes. (D128)
+- **S9.27** [view] Given the cursor on the row of `AAPL` in file order, when `s` is pressed, then the cursor is on the row of `AAPL`. (D128)
+- **S9.28** [view] Given two groups and the order by day change, when `g` is pressed, then all rows form one list from the highest percent to the lowest. (D122)
+- **S9.29** [view] Given a terminal too narrow for the whole status line but wide enough for it without the help hint, when the view is drawn, then the status line shows `updated`. (D127)
+- **S9.30** [view] Given a terminal too narrow for the status line without the help hint but wide enough for it without the help hint and `updated`, when the view is drawn, then the status line shows the sort. (D127)
+- **S9.31** [view] Given a config with 18 tickers in 3 groups and a screen too short for the list, when the view is drawn, then the row range in the status line ends its count with `of 18`. (D127)
+- **S9.32** [view] Given a config with 18 tickers and no group, on a screen with room for 10 of them, when the cursor is moved down to the 14th row, then the row range in the status line ends with `↑↓`. (D127, D130)
+- **S9.33** [view] Given a list that does not fit the screen and a terminal too narrow for the status line with its sort but wide enough for the market states and the row range, when the view is drawn, then the status line shows the row range. (D127)
+- **S9.34** [view] Given groups turned off and file order, when `s` is pressed, then all rows form one list from the highest percent to the lowest. (D122)
+- **S9.35** [view] Given the cursor on the row of `AAPL`, when `g` is pressed, then the cursor is on the row of `AAPL`. (D128)
+- **S9.36** [view] Given the cursor on the row of `AAPL`, which is not the first row, when the config file is saved without `AAPL`, then the cursor is on the first row. (D128)
+- **S9.37** [view] Given the cursor on the first row, when the up arrow is pressed, then nothing changes. (D128)
+- **S9.38** [view] Given the cursor on the row of `AAPL`, when the config file is saved with one more ticker above `AAPL`, then the cursor is on the row of `AAPL`. (D128)
+- **S9.39** [view] Given the order by day change and the cursor on the row of `AAPL`, when a refresh changes the order of the rows, then the cursor is on the row of `AAPL`. (D128)
+- **S9.40** [view] Given two groups and file order, when `g` is pressed, then the rows are in the order of the config file. (D130)
+- **S9.41** [view] Given the same ticker in two groups, when `g` is pressed, then the list has two rows for that ticker. (D130)
+- **S9.42** [view] Given two groups, a not-found row in the first of them and the order by ticker, when `g` is pressed, then the not-found row is the last row of the list. (D130)
+- **S9.43** [view] Given groups were turned off and the view was quit, when the view starts again, then the group headers are shown. (D130)
+- **S9.44** [view] Given a cache whose quotes were fetched on an earlier day and a source that cannot be reached, when the view is drawn at full width, then the status line shows `updated` followed by that day as `DD/MM`. (D130)
+- **S9.45** [view] Given no cache and a source that cannot be reached, when the view is drawn, then the status line has no `updated`. (D130)
+- **S9.46** [view] Given a block and a terminal too narrow for the whole status line but wide enough for the market states and the time of the next attempt, when the view is drawn, then the status line shows the time of the next attempt. (D38, D131)
 
 ### S10 — Sparkline
 
@@ -596,11 +674,11 @@ As the user, I want a small chart of the day in each row, so that I see how the 
 - **S10.1** [view] Given a row with a quote from an open market, when the view is drawn at full width, then the row ends with a sparkline of the day's prices so far. (D13)
 - **S10.2** [view] Given a row of a closed market, when the view is drawn at full width, then the sparkline shows the last trading day. (D50)
 - **S10.3** [view] Given the view, when any key from section 7.3 is pressed, then no alert, detail view or news appears. (D13, D32)
-- **S10.4** [view] Given a row whose series has more than 10 prices, when the view is drawn at full width, then its sparkline is 10 characters wide. (D50)
-- **S10.5** [view] Given a row whose day change is positive, when it is drawn on a terminal at full width, then its sparkline is in the terminal palette's green. (D25, D50)
-- **S10.6** [view] Given a row whose day change is negative, when it is drawn on a terminal at full width, then its sparkline is in the terminal palette's red. (D25, D50)
-- **S10.7** [view] Given a row whose day change is exactly zero, when it is drawn on a terminal at full width, then its sparkline has no colour. (D50)
-- **S10.8** [view] Given a terminal one cell narrower than the widest row with its sparkline, when the view is drawn, then no row has a sparkline. (D50)
+- **S10.4** [view] Given a row whose series has more than 10 prices and a terminal wide enough for every column with a 10-character sparkline but not with a 20-character one, when the view is drawn, then its sparkline is 10 characters wide. (D50, D125)
+- **S10.5** [view] Given a row whose prices of the day are all above its previous close, when it is drawn on a terminal at full width, then every character of its sparkline is in the terminal palette's green. (D25, D117)
+- **S10.6** [view] Given a row whose prices of the day are all below its previous close, when it is drawn on a terminal at full width, then every character of its sparkline is in the terminal palette's red. (D25, D117)
+- **S10.7** [view] Given a row whose series holds a price equal to its previous close, when it is drawn on a terminal at full width, then that price's character has no colour. (D117)
+- **S10.8** [view] Given a terminal too narrow for ticker, a 12-character name, last price, change value, percent, quote time and a 10-character sparkline, when the view is drawn, then no row has a sparkline. (D118)
 - **S10.9** [view] Given the source's answer holds prices from before the regular session opened or after it closed, when the row is drawn, then its sparkline does not include them. (D50)
 - **S10.10** [view] Given a row whose prices rose steadily all day, when the view is drawn at full width, then the lowest character of its sparkline is on the left and the highest on the right. (D50)
 - **S10.11** [view] Given a row whose series has 4 prices, when the view is drawn at full width, then its sparkline is 4 characters wide. (D104)
@@ -613,9 +691,13 @@ As the user, I want a small chart of the day in each row, so that I see how the 
 - **S10.18** [view] Given a row with a sparkline whose next refresh fails, when the view is drawn at full width, then the stale row shows the same sparkline. (D106)
 - **S10.19** [view] Given a cache left by an earlier run whose row had a sparkline, and a source that has not answered yet, when the view opens at full width, then the cached row shows that sparkline. (D106)
 - **S10.20** [view] Given the view at full width, when the column header is drawn, then the sparkline's column is headed `TODAY`, starting where the sparklines start. (D107, D109)
-- **S10.21** [view] Given a terminal one cell narrower than the widest row with its sparkline, when the view is drawn, then the column header has no `TODAY`. (D50, D107)
+- **S10.21** [view] Given a terminal too narrow for ticker, a 12-character name, last price, change value, percent, quote time and a 10-character sparkline, when the view is drawn, then the column header has no `TODAY`. (D107, D118)
 - **S10.22** [view] Given rows whose quote times and stale marks differ in width, when the view is drawn at full width, then every sparkline starts two spaces after the end of the widest quote time with its stale mark. (D107)
 - **S10.23** [view] Given a row whose series is the 3 prices 10, 10.5 and 17, when the view is drawn at full width, then its sparkline reads `▁▂█`. (D104, D105, D110)
+- **S10.24** [view] Given a row whose series has more than 20 prices and a terminal wide enough for every column with a 24-character name and a 20-character sparkline, when the view is drawn, then its sparkline is 20 characters wide. (D125)
+- **S10.25** [view] Given a row whose name has 24 characters and a terminal one cell too narrow for every column with a 20-character sparkline, when the view is drawn, then that name is shown whole. (D125)
+- **S10.26** [view] Given a row with previous close 10 whose series is the prices 9, 9, 11, 11, when it is drawn on a terminal at full width, then the first two characters of its sparkline are red and the last two green. (D117)
+- **S10.27** [view] Given a row whose series has 15 prices, when the view is drawn at full width, then its sparkline is 15 characters wide. (D104, D125)
 
 ### S11 — The watchlist is a file I edit
 
@@ -652,8 +734,8 @@ As a new user, I want the tool to run before I have written a config, so that I 
 - **S12.4** [view, print] Given `--config /tmp/missing.toml` and no such file, when the tool starts, then it exits with status 2. (D50)
 - **S12.5** [view, print] Given `--config /tmp/missing.toml` and no such file, when the tool starts, then a message on the error stream names the path. (D50)
 - **S12.6** [view] Given no file at the default config path, which is under the home folder, when the view is drawn, then the status line names the path with the home folder written `~`. (D95)
-- **S12.7** [view] Given no file at the default config path and a terminal too narrow for the whole status line but wide enough for it without the current sort, when the view is drawn, then the status line does not show the sort. (D95)
-- **S12.8** [view] Given no file at the default config path and a terminal too narrow for the whole status line but wide enough for it without the current sort, when the view is drawn, then the status line shows the whole warning. (D95)
+- **S12.7** [view] Given no file at the default config path and a terminal too narrow for the status line with its sort but wide enough for the market states and the whole warning, when the view is drawn, then the status line does not show the sort. (D95, D127)
+- **S12.8** [view] Given no file at the default config path and a terminal too narrow for the status line with its sort but wide enough for the market states and the whole warning, when the view is drawn, then the status line shows the whole warning. (D95, D127)
 
 ### S13 — One-shot table
 
@@ -666,7 +748,7 @@ As a script or the user at a prompt, I want the watchlist printed once, so that 
 - **S13.5** [print] Given a market whose trading period ended more than its settle time ago (6.1: 100 minutes for B3, 5 for the others), with cached quotes, when `brl-stocks print` is run, then none of that market's rows is requested. (D15, D50, D111)
 - **S13.6** [print] Given cached quotes, an open market and a source that cannot be reached, when `brl-stocks print` is run, then the cached quotes are printed, marked stale with their age. (D19)
 - **S13.7** [print] Given the output is piped to another program, when `brl-stocks print` is run, then the output contains no colour codes. (D25)
-- **S13.8** [print] Given a config with groups, when `brl-stocks print` is run, then each group's name is on a line of its own above its rows. (D16, D50)
+- **S13.8** [print] Given a config with groups, when `brl-stocks print` is run, then each group's header is on a line of its own above its rows and starts with the group's name. (D16, D50, D127)
 - **S13.9** [print] Given a source that does not answer, when `brl-stocks print` is run, then it prints and exits within 11 seconds. (D50)
 - **S13.10** [print] Given the source is rate-limiting or refusing the tool, when `brl-stocks print --refresh` is run, then no request is sent. (D50)
 - **S13.11** [print] Given an open market and a cache whose quotes were fetched at most 60 seconds ago, when `brl-stocks print` is run, then the table shows the cached quotes. (D23)
@@ -683,6 +765,11 @@ As a script or the user at a prompt, I want the watchlist printed once, so that 
 - **S13.22** [print] Given an empty cache and a source that answers, when ten `brl-stocks print` calls are started at the same moment, then every one of them prints a quote for each row. (D73)
 - **S13.23** [print] Given an empty cache and a source that answers, when ten `brl-stocks print` calls are started at the same moment, then the source receives one request per row. (D20, D49)
 - **S13.24** [print] Given no cache and a source that cannot be reached, when `brl-stocks print` is run, then the last line of the output reads `B3 unknown · US unknown`. (D74)
+- **S13.25** [print] Given a row whose name has 30 characters, when `brl-stocks print` is run, then the name shown has 24 characters and the last of them is `…`. (D115, D130)
+- **S13.26** [print] Given a US row with day low 10.00, day high 20.00 and last price 10.00, when `brl-stocks print` is run, then the row shows `├●─────┤` between `10.00` and `20.00`. (D115, D119)
+- **S13.27** [print] Given a group "Tech" of 14 rows, 9 up and 5 down, when `brl-stocks print` is run, then a line of the output reads `Tech (14) · 9▲ 5▼`. (D115, D127)
+- **S13.28** [print] Given a terminal and rows with day changes of +5 percent and +0.10 percent, when `brl-stocks print` is run, then the output has no bold, dim or reverse text. (D115)
+- **S13.29** [print] Given a terminal and a config with groups, when `brl-stocks print` is run, then no group header line has colour. (D115)
 
 ### S14 — One-shot JSON
 
@@ -716,14 +803,38 @@ As the user, I want the last quotes kept between runs, so that the view starts w
 - **S15.9** [print] Given a cache folder that cannot be written, when `brl-stocks print` is run, then no request is sent to the source. (D60)
 - **S15.10** [view] Given a cache folder under the home folder that cannot be written, when the view is drawn, then the warning in the status line names the folder with the home folder written `~`. (D95)
 
-### S16 — Colour
+### S16 — Colour and emphasis
 
 As the user, I want gains and losses coloured from my terminal's palette, and plain text where colour does not belong, so that the tool fits my setup and my pipes. (D25)
 
 - **S16.1** [view, print] Given a row whose day change is positive, when it is drawn on a terminal, then the change is in the terminal palette's green. (D25)
 - **S16.2** [view, print] Given a row whose day change is negative, when it is drawn on a terminal, then the change is in the terminal palette's red. (D25)
-- **S16.3** [view, print] Given `NO_COLOR` is set, when the view or the one-shot output is drawn, then it contains no colour codes. (D25)
+- **S16.3** [view, print] Given `NO_COLOR` is set, when the view or the one-shot output is drawn, then it contains no colour codes and no bold, dim or reverse text. (D25, D116)
 - **S16.4** [view, print] Given colour is off, when a row is drawn, then the day change still starts with `+` or `-`. (D50)
+- **S16.5** [view] Given a watchlist with rows, when the view is drawn on a terminal, then the column header is dim. (D127)
+- **S16.6** [view] Given a stale row, when it is drawn on a terminal, then its stale mark is in the terminal palette's yellow. (D126)
+- **S16.7** [view] Given a B3 row whose day change is +3.00 percent, when it is drawn on a terminal, then its change value and its percent are bold. (D123, D130)
+- **S16.8** [view] Given a US row whose day change is -0.24 percent, when it is drawn on a terminal, then its change value and its percent are dim. (D123, D130)
+- **S16.9** [view] Given a row whose day change is +0.25 percent, when it is drawn on a terminal, then its change value and its percent are neither bold nor dim. (D123, D130)
+- **S16.10** [view] Given B3 is open, the US market is closed and the cursor on a B3 row, when the view is drawn on a terminal, then the ticker and the last price of each US row are dim. (D120, D129)
+- **S16.11** [view] Given both markets are closed, when the view is drawn on a terminal, then no row's ticker is dim. (D120)
+- **S16.12** [view] Given B3 is open, the US market is closed and a US row whose day change is -1.00 percent, when the view is drawn on a terminal, then that row's percent is red. (D120, D129)
+- **S16.13** [view] Given `NO_COLOR` is set, when the view is drawn, then `▸` still stands before the cursor row's ticker. (D116, D121)
+- **S16.14** [view] Given a failed refresh, when the view is drawn on a terminal, then the error line is in the terminal palette's yellow. (D127)
+- **S16.15** [view] Given B3 is open and the US market is closed, when the view is drawn on a terminal, then the `●` before `B3 open` is green. (D127)
+- **S16.16** [view] Given a config with a group, when the view is drawn on a terminal, then the group header is bold. (D127)
+- **S16.17** [view] Given a group with 9 rows up and 5 down, when the view is drawn on a terminal, then `9▲` is green and `5▼` is red. (D127, D130)
+- **S16.18** [view] Given a watchlist with rows, when the view is drawn on a terminal, then the cursor row's ticker is bold. (D121)
+- **S16.19** [view] Given a row with a quote, when it is drawn on a terminal, then its currency symbol is dim. (D127)
+- **S16.20** [view] Given a row with a quote, when it is drawn on a terminal at full width, then its name is dim. (D127)
+- **S16.21** [view] Given a row with a quote that is not stale, when it is drawn on a terminal, then its quote time is dim. (D126, D127)
+- **S16.22** [view] Given a stale row, when it is drawn on a terminal, then its stale mark is not dim. (D126)
+- **S16.23** [view] Given B3 is open, the US market is closed and the cursor on a US row, when the view is drawn on a terminal, then no B3 row's ticker is dim. (D120)
+- **S16.24** [view] Given B3 is open, the US market is closed and a US row whose day change is -1.00 percent, when the view is drawn on a terminal, then that row's percent is not dim. (D129)
+- **S16.25** [view] Given B3 is open and the US market is closed, when the view is drawn on a terminal, then the `○` before `US closed` has no colour and is not dim. (D131)
+- **S16.26** [view] Given B3 is open and the US market is closed, when the view is drawn on a terminal, then the S&P 500 entry of the summary line is not dim. (D120)
+- **S16.27** [view] Given a B3 row whose day change is +2.996 percent, when it is drawn on a terminal, then its percent reads `+3,00%` and is bold. (D130)
+- **S16.28** [view] Given B3 is open, the US market is closed and the cursor on a US row, when the view is drawn on a terminal, then that row's ticker is not dim. (D131)
 
 ### S17 — The data source can be replaced
 
@@ -792,6 +903,8 @@ Not requirements of this spec. Input for the design phase.
 
 Answered by the design run; see `docs/design.md`. The last one, Q62 (open, close and holidays), was answered by D111–D113 after the research of F43–F47: a settle time per market and two checks at the usual open, with no market calendar.
 
+Open, from D114–D127, for `plan-slice`: how a test reads the styling of text on the screen (bold, dim, reverse video, yellow), which S16.5–S16.28, S1.26–S1.28, S1.34, S1.37, S2.11, S10.5–S10.7 and S10.26 need, and how a test moves the 2 seconds of the price flash (S1.27). Also: a sparkline of 20 characters (D125) needs 20 prices where 10 were enough, which bears on what is kept between runs (S10.19, QR8).
+
 ## 11. Proposals
 
 Additions of this spec that the log does not decide. Open ones are not requirements yet.
@@ -804,7 +917,7 @@ Additions of this spec that the log does not decide. Open ones are not requireme
 | P4 | One-shot result: `state` is `ok`, `partial`, `stale` or `error`; exit status 0 whenever the command line and config were valid; exit status 2 for usage and config errors, with a valid `error` document under `--json` | 7.6, S14 | settled as D44 |
 | P5 | An invalid config at start ends the tool with a message and status 2; an invalid edit while the view is open keeps the last valid watchlist and shows the problem in the error line | 6.4, 7.2, S11 | settled as D45 |
 | P6 | One number format for both currencies (dot for decimals, comma for thousands). **Changed by the user:** each row uses its currency's own format | 7.3 | settled as D46, changed |
-| P7 | The status line gives each market's state (`B3 open · US closed`); rows of a closed market carry no other mark, and are stale only if their last fetch failed | 7.3, S5.5 | settled as D47 |
+| P7 | The status line gives each market's state (`B3 open · US closed`); rows of a closed market carry no other mark, and are stale only if their last fetch failed | 7.3, S5.5 | settled as D47; "no other mark" changed by D120 |
 | P8 | A cache that cannot be read is treated as absent, with no message. (The log holds this as item B4.) | 7.7, S15.4, S15.7 | settled as D48 |
 | P9 | Request limits: normal use at most 15 requests per entry in 10 minutes at a 60-second interval, all instances together (QR4); during a block at most 10 requests in any 10 minutes, all instances together (QR5) | QR4, QR5 | settled as D49 |
 | P10 | `--help` and `--version` exist; an unknown command or flag is a usage error with status 2 | 7.1 | settled as D50 |
@@ -817,14 +930,14 @@ Additions of this spec that the log does not decide. Open ones are not requireme
 | P17 | `refresh_seconds` has a minimum of 10; lower values are treated as 10, with a warning | 7.2, S5.10 | settled as D50 |
 | P18 | The built-in example is `PETR4`, `VALE3`, `ITUB4`, `AAPL`, `MSFT` with the default summary; the note on where to put a config is in the status line (view) or on the error stream (one-shot). `--config` naming a missing file is an error with status 2: this reads D35 as covering the default path only | 6.4, 7.7, S12.4, S12.5 | settled as D50 |
 | P19 | Screen order: summary line, column header, rows under group headers, error line, status line | 7.3 | settled as D50 |
-| P20 | On a narrow terminal, columns go in the order sparkline, day low and high, name, day change value; the view follows a resize | 7.3, S1.6 | settled as D50 |
+| P20 | On a narrow terminal, columns go in the order sparkline, day low and high, name, day change value; the view follows a resize | 7.3, S1.6 | settled as D50; the order changed by D118 and D124 |
 | P21 | Quote time is local time `HH:MM`, or `DD/MM` when not from today | 7.3, S1.7 | settled as D50 |
 | P22 | The stale mark is `!` and the age since the last successful fetch (`!45s`, `!12m`, `!3h`, `!2d`) | 7.3, S6.10 | settled as D50 |
 | P23 | A row with no data shows `—` in its data columns; a not-found row shows `—` beside "not found" | 6.2, 7.3, S1.5 | settled as D50 |
-| P24 | The day change always has a sign; zero is uncoloured; colour covers the change value, the percent and the sparkline, S1.10, S1.11, S1.13, S2.8 | 7.3, S16.4 | settled as D50 |
-| P25 | The sparkline covers the regular session of the current or last trading day, 10 characters wide, earliest on the left | 7.3, S10.2 | settled as D50 |
+| P24 | The day change always has a sign; zero is uncoloured; colour covers the change value, the percent and the sparkline, S1.10, S1.11, S1.13, S2.8 | 7.3, S16.4 | settled as D50; the sparkline's colour changed by D117 |
+| P25 | The sparkline covers the regular session of the current or last trading day, 10 characters wide, earliest on the left | 7.3, S10.2 | settled as D50; the width changed by D125 |
 | P26 | Sort cycle: file order, day change percent (highest first), ticker A to Z. Sorting is inside each group; rows without a quote go last; the status line names the sort; it is not remembered between runs | 7.3, S9 | settled as D50 |
-| P27 | Ctrl+C quits like `q` (an addition to the keys of D32); quitting exits with status 0 and restores the terminal; any key closes the help; a scroll key moves one row | 7.3, S1.3 | settled as D50 |
+| P27 | Ctrl+C quits like `q` (an addition to the keys of D32); quitting exits with status 0 and restores the terminal; any key closes the help; a scroll key moves one row | 7.3, S1.3 | settled as D50; the scroll keys now move the cursor (D121) |
 | P28 | Waits: after a row's n-th failure in a row, its next automatic attempt is after interval × 2^(n−1), at most 30 minutes; after a refusal the wait is 5 minutes, doubling to at most 30; a success resets both. Waits and blocks hold for the view and for one-shot calls alike | 6.2, 6.3, 6.5, S6.4, S7.5, S13.16 | settled as D50 |
 | P29 | A refusal by the source (rate limit, access denied) is a block; every other failure (no connection, timeout, server error, unreadable answer) is a network error. Which answers the default source gives when it refuses is a fact to look up (section 12) | 6.3 | settled as D50 |
 | P30 | The error line gives cause, number of rows affected and time of the next attempt; it shows the first of config problem, block, failed fetches; not-found rows do not raise it. Warnings go to the status line (view) or the error stream (one-shot) | 7.2, 7.3, S6.9, S8.5, S11.18 | settled as D50 |
@@ -854,6 +967,21 @@ Additions of this spec that the log does not decide. Open ones are not requireme
 | P54 | In one-shot, the line on the error stream for a failed fetch or a block gives what the view's error line gives: it starts with the cause phrase (D71), then the number of rows not updated and the time of the next attempt; with several problems, one such line, chosen by the view's order (block, then failed fetches). 7.4 says only that the cause goes there; 6.3 says "the status line" for a forced one-shot call during a block, and this moves it to the error stream | 6.3, 7.4, S6.3, S6.9, S7.4 | settled as D76 |
 | P55 | `--help`, `--version` and the usage error for an unknown flag work both with and without the `print` command. 7.1 lists the flags without saying on which commands | 7, 7.1, S18 | settled as D77 |
 | P56 | The time of the next attempt, on the view's error line and on the one-shot error stream, reads `HH:MM` in the machine's local time, like a quote time from today. The 7.3 example shows it so, but examples are illustrative | 7.3, 7.4, S6.9, S7.4 | settled as D79 |
+| P57 | The cursor rests on rows only and passes over group headers; it starts on the first row; at the first and the last row the key that would leave the list does nothing; it stays on its ticker across a sort, a refresh, `g` and a config change, and goes to the first row when that ticker has left the watchlist. D121 says only that the keys move it | 7.3, S1.29, S9.25–S9.27 | settled as D128 |
+| P58 | Text is dim or not: two causes do not add up. The dimming of a closed market's row (D120) covers its ticker, last price, day low, range bar and day high; its change value, percent and sparkline keep their own colour and styling, and the cursor row's ticker stays bold. Narrows D120, which dims the row and keeps only the day change's colour: here the change value, the percent and the sparkline are not dimmed at all | 7.3, S16.10, S16.12 | settled as D129 |
+| P59 | The view's column header and every line of its list start after a margin of two cells; `▸` stands in the first cell of the cursor row's margin | 7.3, S1.29 | settled as D130 |
+| P60 | The digest counts a row as up or down by its day change as shown; a change shown as zero, a not-found row and a row with no data yet count in the number of rows only; both counts are always written, `0▲` included; the colour covers the count with its mark (`9▲`, `5▼`), which widens D127, where only `▲` and `▼` are coloured | 7.3, S4.8, S16.17 | settled as D130 |
+| P61 | The range bar's six positions are evenly spaced from the low to the high; a price exactly halfway between two takes the higher; a last price outside the range takes the nearest end; a not-found row and a row with no data yet have a blank in its place; the bar has no column heading | 7.3, 7.4, S1.23, S1.25 | settled as D130 |
+| P62 | The name column is as wide as the longest name shown, at most 24 characters (as built today); the `…` is the last character inside that width. In `print` the limit is 24, as today | 7.3, 7.4, S1.16, S13.25 | settled as D130 |
+| P63 | The status line's parts come in this order: market states, sort (with `· no groups`), row range, next attempt, warning, `updated`, `? help`. The row range ends with `↑`, `↓` or `↑↓`. `updated` is the most recent successful fetch among rows and summary entries, one read from the cache at start included, as `DD/MM` when not from today, absent while there is none. An unknown market reads `○ B3 unknown` | 7.3, S5.18, S9.20, S9.24 | settled as D130 |
+| P64 | The flash compares the price as shown, with two decimals; summary entries do not flash | 7.3, S1.26 | settled as D130 |
+| P65 | The thresholds of D123 are compared with the percent as shown, with two decimals: 3.00 is bold, 0.24 is dim, 0.25 is neither. A row without a quote has neither | 7.3, S16.7–S16.9 | settled as D130 |
+| P66 | With groups off: every row of the file is in the list, a ticker that is in two groups twice; in file order the list is the file's order without headers; rows without a quote go last in the whole list; groups are on again at the next start | 7.3 | settled as D130 |
+| P67 | On a narrow terminal the name column goes from its full width to 12 characters in one step, at any shortfall, with no width in between. D118 says "shrinks to 12" without saying how | 7.3, S1.17 | settled as D131 |
+| P68 | A row's first quote, which does not flash (D127), is the first answer the source gives for it in this run: a price read from the cache and replaced by that answer does not flash | 7.3, S1.37 | settled as D131 |
+| P69 | The cursor row's ticker on a dimmed row of a closed market is bold and not dim. D129 says only that it stays bold | 7.3, S16.28 | settled as D131 |
+| P70 | When the status line is too wide, the time of the next attempt stays, like the market states and warnings. D127 does not place it in the order | 7.3, S9.46 | settled as D131 |
+| P71 | The `○` before a market that is not open has no colour and is not dim | 7.3, S16.25 | settled as D131 |
 
 ## 12. Open and unverified
 
@@ -899,14 +1027,14 @@ Every decision in the log, and where the spec realises it.
 | D22 | design, see section 10 |
 | D23 | 6.5, 7.1, S13.2–S13.4, QR3 |
 | D24 | process (licence of the repository) |
-| D25 | 7.3, 7.4, S10.5, S10.6, S13.7, S16 |
+| D25 | 7.3, 7.4, S10.5, S10.6, S13.7, S16; extended to all styling by D116 |
 | D26 | 1, 7.1, 7.2, 7.7 |
 | D27 | design, see section 10 |
 | D28 | 7.2; the parser is design (section 10) |
 | D29 | 7.1, 7.2, 7.7, S11.1, S11.2, S11.5–S11.7, S15.2, QR7 |
 | D30 | 4 (Ticker), 7.2, S3.1–S3.5 |
-| D31 | 4, 7.3, S9.1–S9.4 |
-| D32 | 2 (non-goals), 6.3, 7.3, S1.3, S7.1, S7.9, S9.6–S9.9 |
+| D31 | 4, 7.3, S9.1–S9.4; across the whole watchlist with D122 |
+| D32 | 2 (non-goals), 6.3, 7.3, S1.3, S7.1, S7.9, S9.6–S9.9; a key added by D122, the scroll keys given to the cursor by D121 |
 | D33 | 4 (Watchlist invariants), 5 |
 | D34 | process (delivery work in another repository); see section 12 |
 | D35 | 2 (non-goals), 6.4, 7.7, S11.8, S12, QR7 |
@@ -921,10 +1049,10 @@ Every decision in the log, and where the spec realises it.
 | D44 | 7.6, S14.4–S14.8; its status 2 extended to the view without a terminal by D94 (7.1, S18.5) |
 | D45 | 6.4, 7.2, 7.6, S11.9–S11.11, S11.16, S14.8 |
 | D46 | 7.3, 7.4, S1.8–S1.10, S1.14, S1.15, S13.17, S13.18 |
-| D47 | 7.3, S5.5 |
+| D47 | 7.3, S5.5; its "no other mark" changed by D120 |
 | D48 | 7.7, S15.4, S15.7 |
 | D49 | QR4, QR5 |
-| D50 | The 36 routine proposals P10–P45; each is listed in section 11 with the places that realise it. Also S18 (7.1) |
+| D50 | The 36 routine proposals P10–P45; each is listed in section 11 with the places that realise it. Also S18 (7.1). Changed by D117 (the sparkline's colour), D118 and D124 (the drop order), D125 (the sparkline's width) |
 | D51 | 7.3, 7.4, S2.5–S2.8, S13.19 |
 | D52 | process (approval of this spec) |
 | D53–D58 | design, see section 10 and `docs/design.md` |
@@ -943,7 +1071,7 @@ Every decision in the log, and where the spec realises it.
 | D71 | 7.3, 7.4, S13.13, S13.15, S13.20, S13.21 |
 | D72 | process (approval of this spec and of the design document, as updated) |
 | D73 | 6.5, S13.22 |
-| D74 | 7.3, S13.24 |
+| D74 | 7.3, S5.18, S13.24 |
 | D75 | 7.4, S1.7 |
 | D76 | 6.3, 7.4, 8 (surfaces), S6.9, S7.4 |
 | D77 | 7, 7.1, S18 |
@@ -962,9 +1090,9 @@ Every decision in the log, and where the spec realises it.
 | D90 | process (how the build is run and lands) |
 | D91 | process (how the build is run and lands) |
 | D92 | 7.3, S9.11 |
-| D93 | 7.3, S9.6, S9.7 |
+| D93 | replaced by D121 (7.3, S9.6, S9.7) |
 | D94 | 7.1, S18.5, S18.6 |
-| D95 | 7.3, S12.6, S12.7, S12.8, S15.10 |
+| D95 | 7.3, S12.6, S12.7, S12.8, S15.10; extended by D127 |
 | D96 | 7.3, S2.9, S2.10 |
 | D97 | process |
 | D98 | 6.3 |
@@ -973,13 +1101,32 @@ Every decision in the log, and where the spec realises it.
 | D101 | 7.3 |
 | D102 | 7.2 |
 | D103 | process |
-| D104 | 7.3, S10.11, S10.12 |
+| D104 | 7.3, S10.11, S10.12; applied to 20 characters by D125 (S10.27) |
 | D105 | 7.3, S10.12–S10.14 |
 | D106 | 7.3, S10.15–S10.19 |
 | D107 | 7.3, S10.11, S10.20–S10.22 |
-| D108 | QR8, S15.3 |
+| D108 | QR8, S15.3; a full sparkline is up to 20 characters since D125 |
 | D109 | 7.3, S10.20 |
 | D110 | 7.3, S10.23 |
 | D111 | 4, 5, 6.1, S5.3, S5.8, S5.13, S5.14, S13.5 |
 | D112 | 6.1, S5.9, S5.15–S5.17 |
 | D113 | 6.1, S5.3, 10, 12 |
+| D114 | process (which changes are built, and in which slices); every change is in 7.3 |
+| D115 | 7.4, 8 (surfaces), S1.16, S1.22–S1.25, S1.33, S1.35, S1.36, S4.5–S4.8, S13.25–S13.29 |
+| D116 | 3, 7.3, S16.3, S16.13 |
+| D117 | 7.3, S10.5–S10.7, S10.26 |
+| D118 | 7.3, S1.17, S1.20, S1.21, S1.31, S1.32, S10.8, S10.21 |
+| D119 | 3, 7.3, 7.4, S1.22, S13.26 |
+| D120 | 7.3, S16.10–S16.12, S16.23, S16.26 |
+| D121 | 2 (non-goals), 3, 7.3, S1.29, S1.30, S9.6, S9.7, S9.20, S16.13, S16.18 |
+| D122 | 2 (non-goals), 7.3, S9.8, S9.12–S9.14, S9.28, S9.34 |
+| D123 | 7.3, S16.7–S16.9 |
+| D124 | 7.3, S1.18, S1.19, S1.22–S1.24, S1.34 |
+| D125 | 7.3, S10.4, S10.24, S10.25, S10.27 |
+| D126 | 7.3, 7.4, S16.6, S16.21, S16.22 |
+| D127 | 3, 7.3, 7.4, S1.16, S1.26–S1.28, S1.33, S4.5–S4.8, S5.5, S9.15–S9.24, S9.29–S9.33, S12.7, S12.8, S13.8, S13.27, S16.5, S16.14–S16.17, S16.19–S16.21 |
+| D128 | 7.3, S1.29, S9.25–S9.27, S9.35–S9.39 |
+| D129 | 7.3, S16.10, S16.12, S16.24 |
+| D130 | The routine proposals P59–P66; each is listed in section 11 with the places that realise it |
+| D131 | The routine proposals P67–P71; each is listed in section 11 with the places that realise it |
+| D132 | process (approval of this spec, as updated) |
