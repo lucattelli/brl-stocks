@@ -76,6 +76,7 @@ type Model struct {
 	// unwritable: the cache folder could not be written at the last cycle
 	unwritable bool
 	sort       render.Sort
+	noGroups   bool        // g turned groups off; on again at the next start (D122, D130)
 	top        int         // the first line of the list on screen
 	help       bool        // the list of keys is shown
 	busy       bool        // a cycle is running
@@ -222,6 +223,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.cycle(true)
 		case key == "s":
 			m.sort = (m.sort + 1) % 3
+		case key == "g":
+			m.noGroups = !m.noGroups
 		// Scrolling moves the list by one screen line, group headers
 		// included; left and right do nothing (Q85, Q84: the recommended
 		// answers, pending).
@@ -327,6 +330,7 @@ var helpText = []string{
 	"  q        quit (Ctrl+C too)",
 	"  r        refresh now",
 	"  s        sort: file order, day change, ticker",
+	"  g        groups off and on",
 	"  ↑ / k    scroll up one line",
 	"  ↓ / j    scroll down one line",
 	"  ?        this help; any key closes it",
@@ -334,7 +338,7 @@ var helpText = []string{
 
 func (m Model) render() render.View {
 	return render.View{Cfg: m.o.Cfg, Snap: m.snap, Health: m.health, Now: m.o.Now(), Sparkline: true,
-		Colour: m.o.Colour, Emphasis: true, Sort: m.sort, Width: m.width}
+		Colour: m.o.Colour, Emphasis: true, Sort: m.sort, NoGroups: m.noGroups, Width: m.width}
 }
 
 // layout splits the screen: the fixed lines at the top (summary line and
@@ -392,6 +396,9 @@ type statusParts struct {
 // attempt stay, so the sort goes before a warning is cut (D95, D127, D131).
 func (m Model) statusLine(p statusParts) string {
 	help, sort := "? help", "sort: "+m.sort.String()
+	if m.noGroups {
+		sort += " · no groups" // goes with the sort (D122)
+	}
 	join := func() string {
 		parts := append([]string{p.markets, sort, p.rows, p.next}, p.warnings...)
 		parts = append(parts, p.updated, help)

@@ -30,6 +30,10 @@ type View struct {
 	// group name bold and the digest's counts coloured (D127, D136). The
 	// table has none (D115). It counts only with Colour.
 	Emphasis bool
+	// NoGroups draws every row of the file as one list, without group
+	// headers, in the current sort; a ticker in two groups is two rows
+	// (the view's `g`, D122, D130).
+	NoGroups bool
 
 	memo *memo // what one drawing computes once, not per row; set by prepared
 }
@@ -430,6 +434,13 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 	v = v.prepared()
 	header := []string{"TICKER", "NAME", "LAST", "CHANGE", "", "LOW", "HIGH", "TIME", "TODAY"}
 	rightAligned := []bool{false, false, true, true, true, true, true, false, false}
+	// The sorted column carries a mark; none in file order (D127).
+	switch v.Sort {
+	case ByChange:
+		header[3] += " ▼"
+	case ByTicker:
+		header[0] += " ▲"
+	}
 	if !v.Sparkline {
 		header, rightAligned = header[:8], rightAligned[:8]
 	}
@@ -439,7 +450,15 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 		in    market.Instrument
 	}
 	lines := []line{{cells: header}}
-	for _, g := range v.Cfg.Groups {
+	groups := v.Cfg.Groups
+	if v.NoGroups {
+		var all []market.Instrument
+		for _, g := range groups {
+			all = append(all, g.Tickers...)
+		}
+		groups = []config.Group{{Tickers: all}}
+	}
+	for _, g := range groups {
 		rows := v.sorted(g.Tickers)
 		if g.Name != "" {
 			// A blank line above each group header, except when it is the
