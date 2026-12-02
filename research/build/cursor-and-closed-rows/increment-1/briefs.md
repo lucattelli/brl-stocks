@@ -1,0 +1,15 @@
+# Briefs: the cursor row and closed rows (slice 9), increment 1
+
+Written on 2026-12-02. The three roles' first briefs are in `../../readable-list/increment-1/briefs.md` and still hold for slices 6 to 9. In a new session, start fresh agents from those first briefs plus the message below.
+
+## Test writer: increment 1
+
+A new slice: slice 9 (the cursor row and closed rows), by `research/build/cursor-and-closed-rows/scope.md`. Increment 1: the cursor row's mark and its movement (spec 7.3 "Margin and cursor row", keys table; D121, D128, D130/P59). Criteria (8): S1.29, S9.6 (reworded), S9.7 (reworded), S9.25, S9.26, S9.37, S16.13, S16.18. The up and down keys no longer scroll by a screen line: they move the cursor. Replace the old tests of S9.6 and S9.7. The margin of two cells moves every line of the list and the column header: every old test that reads a position in a frame, or a row's first word, must still find what it looks for; rewrite those that break, naming D121 or D130. Old tests named in the scope as breaking: S9.11 (its "list scrolled" setup is one down key), S10.3 (it reads each row's first field, now `▸` on the cursor row), S9.8 (the action of the up and down keys). Also show S16.3 again with the cursor row's bold ticker under `NO_COLOR` (`TestS16_3_Cursor_...`). A new file: `internal/app/cursor_increment1_acceptance_test.go`. Commit message: "Slice 9, increment 1: acceptance tests for the cursor row (N)".
+
+## Builder: increment 1
+
+Slice 9, increment 1: make `internal/app/cursor_increment1_acceptance_test.go` pass. A margin of two cells before the column header and every line of the list; `▸` in the first cell of the cursor row's margin, its ticker bold (D121, D130). `j`, `k` and the up and down arrows move the cursor by one row, passing over group headers and blank lines; at the first and last row the key that would leave the list does nothing; the cursor starts on the first row (D128). The list scrolls to keep the cursor row in sight (D121; scrolling itself is tested in increment 2, but the keys no longer scroll by a screen line). With groups off or on, after a sort, a refresh or a config change, the cursor stays on its ticker; on the first row when that ticker has gone (D128; tested in increment 3; build it now if it falls out of the same code). `print` has no margin and no cursor. The help's wording for the up and down keys follows. Same rules as your first brief. Commit message: "Slice 9, increment 1: build the cursor row".
+
+## Verifier: increment 1
+
+Slice 9, increment 1 through the real build: S1.29, S9.6, S9.7, S9.25, S9.26, S9.37, S16.13, S16.18. Bring up to date every old check that reads a position in the view, a row's first word, or scrolling by a screen line (D121, D130: the margin and the cursor), naming the decision. Outside the criteria, look at: the cursor with groups off, after `s`, on a not-found row, with one row, with no rows (an empty config), `NO_COLOR`, the help's text. New file: `verification/cursor_increment1_verify_test.go`. Same rules as your first brief. Commit message: "Slice 9, increment 1: verify the cursor row".

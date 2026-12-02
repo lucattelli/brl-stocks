@@ -225,7 +225,7 @@ The four assumptions of the view's review (2026-12-01) were raised as spec propo
 
 _Questions waiting on research or on the user, and what they wait on._
 
-Last round: Round 29 (Q141, slice 8; Round 28 was Q140, slice 7 increment 2; Round 27 was Q139, slice 7 increment 1; Round 26 was Q137–Q138, slice 6 increments 3 and 4; Round 25 was Q136, slice 6 increment 2; Round 24 was Q132–Q135, slice 6 increment 1; Round 23 was Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
+Last round: Round 30 (Q142, slice 9; Round 29 was Q141, slice 8; Round 28 was Q140, slice 7 increment 2; Round 27 was Q139, slice 7 increment 1; Round 26 was Q137–Q138, slice 6 increments 3 and 4; Round 25 was Q136, slice 6 increment 2; Round 24 was Q132–Q135, slice 6 increment 1; Round 23 was Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
 
 Reopened on 2026-11-23 by the design exploration (D37 stands for the behaviour agreed up to Q37).
 
@@ -282,6 +282,8 @@ Open, from a review of the view on 2026-12-01 with the user's own watchlist (18 
   - Q140 — a price brought by another process's fetch, merged from the cache (built: no flash; the view flashes what its own refresh brought).
 - Asked in Round 29, from slice 8 increments 2 and 3:
   - Q141 — whether the range bar and the sparkline's colours place the raw price or the price as shown (built: the raw price).
+- Asked in Round 30, from slice 9:
+  - Q142 — the cursor on a ticker that is in the list twice (built: it keeps its place if that place still holds the ticker, otherwise the first occurrence).
 - Waiting on `plan-slice` (technical, in the spec's handover): how a test reads bold, dim, reverse video and yellow from the screen, and how it moves the 2 seconds of the price flash.
 - A fault to look at, not a question: on 2026-12-01 the view showed `source answer not understood: summary not updated` while all three summary entries had values.
 
@@ -309,7 +311,7 @@ _The product is built in slices: a group of acceptance criteria that reaches the
 | 6 | Readable list (slice A of the view's review, D114) | 39 criteria in four increments (14, 10, 7, 8), by `research/build/readable-list/scope.md`; increments 3 and 4 in one PR | Verified (2026-12-02): PR 0 #27; increment 1 #28; increment 2 #29; increments 3 and 4 #30; closing PR on top. F48 | Q132–Q138 open, built on the recommended answers. Hand checks: `research/build/readable-list/hand-checks.md` (glyph widths, dim text, yellow, narrow status line) |
 | 7 | Movers (slice B) | 24 criteria in two increments (13, 11), by `research/build/movers/scope.md` | Verified (2026-12-02): increment 1 #32; increment 2 #33; closing PR on top. F49 | Q139, Q140 open, built on the recommended answers. Hand checks: `research/build/movers/hand-checks.md` (groups off, the sort mark, bold and dim on a real day, the flash) |
 | 8 | Columns and width (slice C) | 27 criteria in three increments (11, 10, 6), by `research/build/columns-and-width/scope.md` | Verified (2026-12-02): increment 1 #35; increment 2 #36; increment 3 #37; closing PR on top. F50 | Q141 open, built on the recommended answer. Hand checks: `research/build/columns-and-width/hand-checks.md` (the drop order, the bar in your font, the sparkline's colours, the stale mark, the eight-hour QR8 run) |
-| 9 | The cursor row and closed rows (slice D) | 24 criteria in four increments (8, 4, 5, 7), by `research/build/cursor-and-closed-rows/scope.md`: the cursor's mark and movement; the cursor and the scrolling list; the cursor stays on its ticker; rows of a closed market dimmed | Planned (2026-12-01), PR 0 #27 | As slice 6 |
+| 9 | The cursor row and closed rows (slice D) | 24 criteria in four increments (8, 4, 5, 7), by `research/build/cursor-and-closed-rows/scope.md`: the cursor's mark and movement; the cursor and the scrolling list; the cursor stays on its ticker; rows of a closed market dimmed | In progress (2026-12-02), PR 0 #27 | As slice 6 |
 | G1 | Groundwork: CI (D83) | — | Done 2026-11-24 (PR #1): passed; failed on a planted fault (wrong green, caught by TestS16_1); passed on the revert | Branch protection on `main` (D84), set by the user |
 
 ## Research backlog
