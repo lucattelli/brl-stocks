@@ -815,7 +815,7 @@ mise exec -- go test -tags verification ./verification/ -run 'TestVerifyView_(S1
 | Criterion | Check | Note |
 |---|---|---|
 | S10.1, S10.2, S10.4 to S10.7, S10.10 to S10.15, S10.17, S10.20 | `TestVerifyView_S10_SparklineShapes/S10_1` ... `/S10_20` | One screen: PETR4 (B3 open, 24 made-up rising prices): `▁▂▃▃▄▅▆▆▇█`, green, the row ends with it; AAPL (US closed 2 h ago) 10 to 19: `▁▂▃▃▄▅▆▆▇█`, red; VALE3 the same price 10 times: `▄▄▄▄▄▄▄▄▄▄`, no colour; ITUB4 4 prices: `▁▅▃█`; MSFT 25 prices, lowest first, highest last: `▁▃▃▃▄▃▃▄▄█`; BBDC4 no prices and XXXX9 not found: nothing in the column. Header `... TIME   TODAY`, TODAY at the sparklines' column |
-| S10.3 | `TestVerifyView_S10_3_NoDetailOnKeys` | `r`, `s` three times, down, up, `j`, `k`, then `?` and `x`: no line that is not a row appears beyond those already there (the status line's sort aside) |
+| S10.3 | `TestVerifyView_S10_3_NoDetailOnKeys` | `r`, `s` three times, down, up, `j`, `k`, then `?` and `x`: no line that is not a row appears beyond those already there (the status line's sort aside; since D127 also the column header, whose sort mark `CHANGE ▼` / `TICKER ▲` changes with `s`: changed in slice 7) |
 | S10.8, S10.21 | `TestVerifyView_S10_8_21_OneCellNarrower` | Widest line at 120 columns: 87 cells. At 86 (resized and started): no sparkline, no `TODAY`; at 87 both (control); resized back to 120: sparklines back |
 | S10.9 | `TestVerifyView_S10_9_OutsideTheSession` | AAPL (closed): 1000 and 5 before the session, 0.01 and 900 after; PETR4 (open): 1000 and 0.01 before; MSFT 0.01 after; every session 10 to 19: all read `▁▂▃▃▄▅▆▆▇█` |
 | S10.16 | `TestVerifyView_S10_16_NoDataYet` | Empty cache, answers held: each row its ticker and 7 `—`, nothing after the time's `—` |
@@ -1052,3 +1052,48 @@ Not verified from outside, for these: the status line in the user's own
 terminal and its width. Hand check: in the view of the hand check above,
 narrow the window slowly from 120 columns and watch `? help`, then `updated`,
 then the sort leave; shorten it until `rows a–b of n ↓` appears.
+
+## Movers, slice 7 increment 1: groups off and the sort mark (`movers_increment1_verify_test.go`)
+
+The criteria S9.8, S9.12 to S9.17, S9.28, S9.34 and S9.40 to S9.43 through the
+real build. One view with two groups, `Um` (MSFT, AAAA3, ITUB4, PETR4) and
+`Dois` (AAPL, PETR4, VALE3): PETR4 in both, AAAA3 not found (404) and first by
+ticker, so only "rows without a quote go last" puts it last. Keys pressed in
+order, the state after each read from the emulated screen: start, `g`, `s`,
+`g`, `g`, `g`, `s`, `g`, `?`, `x`, `q`, then a new start. Run of 2026-12-02:
+this file about 12 s; 2 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyMovers -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S9.17 | `TestVerifyMovers_GroupsOffAndSortMark/S9_17` | File order, groups on and off: `TICKER  NAME ... CHANGE ...`, no mark |
+| S9.40, S9.41 | `.../S9_40`, `/S9_41` | `g` in file order: `MSFT AAAA3 ITUB4 PETR4 AAPL PETR4 VALE3`, no headers, PETR4 twice |
+| S9.34 | `.../S9_34` | Groups off, `s`: `PETR4 PETR4 MSFT VALE3 AAPL ITUB4 AAAA3` |
+| S9.14 | `.../S9_14` | `... · sort: day change · no groups · updated HH:MM · ? help` |
+| S9.15 | `.../S9_15` | `CHANGE ▼`, groups off and on |
+| S9.13 | `.../S9_13` | Groups back: `Um (4) · 2▲ 1▼` above PETR4 MSFT ITUB4 AAAA3, `Dois (3) · 1▲ 1▼` above PETR4 VALE3 AAPL (sorted inside each group) |
+| S9.12, S9.28 | `.../S9_12`, `/S9_28` | Day change, groups on, `g`: no header, one list by percent |
+| S9.16 | `.../S9_16` | `TICKER ▲`, groups on and off |
+| S9.42 | `.../S9_42` | Ticker order, `g`: `AAPL ITUB4 MSFT PETR4 PETR4 VALE3 AAAA3` |
+| S9.8 | `.../S9_8` | The help lists `q quit (Ctrl+C too)`, `r refresh now`, `s sort: ...`, `g groups off and on`, `↑ / k`, `↓ / j`, `? this help; any key closes it` |
+| S9.43 | `.../S9_43` | Quit with groups off; a new start shows both headers and no `no groups` |
+
+Outside the criteria (`TestVerifyMovers_Observations`): with no group in the
+config, `g` adds `· no groups` to the status line and changes nothing else.
+`g` on a scrolled list (25 tickers, 120 x 15) keeps the list scrolled (`rows
+4–12` before, `rows 6–16` after); `g`, `s`, `g` ends grouped, by day change,
+scrolled again. On a narrow terminal the mark stays with its column:
+`CHANGE ▼` over the percent once the change value is dropped (70 columns down
+to 30), `TICKER ▲` at 40; at 25 columns the header is cut (`CHANG`).
+`· no groups` stays with the sort and leaves with it (both gone at 50
+columns). With 20 tickers `g` gives 20 rows without headers and `s` orders
+them by percent, highest first. The help still says `scroll up one line`
+(the cursor of D121 is a later slice).
+
+Not verified from outside, for these: the look on the user's own terminal.
+Hand check: in the view of the hand check above, press `g`, `s`, `g` and watch
+the headers go and come back, the mark move in the column header and
+`no groups` in the status line.
