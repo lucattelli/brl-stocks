@@ -569,21 +569,23 @@ func TestVerifyS13_01_TableOneLinePerRow(t *testing.T) {
 }
 
 // Section 7.4 / 7.3 (not a numbered criterion): the row and the summary line
-// are formatted as the spec's example shows them.
+// are formatted as the spec's example shows them. Changed in slice 8 for D119
+// and D115: the range bar stands between the day low and the day high, as in
+// 7.4's example (`38,02  ├───●──┤    38,60`).
 func TestVerifySec7_4_RowAndSummaryFormat(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, "7.3 Numbers / 7.4 example (format of a row and of the summary line)", baseConfig)
 	r := e.run("print")
 	e.wantExit(r, 0)
 	got := strings.Fields(row(e, r.stdout, "PETR4"))
-	want := []string{"PETR4", "Petrobras", "PN", "R$", "38,42", "+0,31", "+0,81%", "38,02", "38,60"}
+	want := []string{"PETR4", "Petrobras", "PN", "R$", "38,42", "+0,31", "+0,81%", "38,02", "├───●──┤", "38,60"}
 	if len(got) < len(want)+1 || strings.Join(got[:len(want)], " ") != strings.Join(want, " ") {
 		e.failf("PETR4 row: want fields %q then the quote time, got %q", want, got)
 	} else if !regexp.MustCompile(`^\d\d[:/]\d\d$`).MatchString(got[len(want)]) {
 		e.failf("PETR4 row: quote time want HH:MM or DD/MM, got %q", got[len(want)])
 	}
 	gotUS := strings.Fields(row(e, r.stdout, "AAPL"))
-	wantUS := []string{"AAPL", "Apple", "Inc.", "US$", "229.87", "-1.12", "-0.48%", "228.90", "231.40"}
+	wantUS := []string{"AAPL", "Apple", "Inc.", "US$", "229.87", "-1.12", "-0.48%", "228.90", "├──●───┤", "231.40"}
 	if len(gotUS) < len(wantUS) || strings.Join(gotUS[:len(wantUS)], " ") != strings.Join(wantUS, " ") {
 		e.failf("AAPL row: want fields %q, got %q", wantUS, gotUS)
 	}
