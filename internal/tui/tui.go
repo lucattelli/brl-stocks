@@ -387,17 +387,14 @@ type statusParts struct {
 // statusLine is, in this order: the market states, the current sort, the
 // row range, the time of the next attempt during a block, the warnings,
 // `updated` and the help hint (7.3, D127, D130). Empty parts are left out.
-// When the whole line does not fit and it holds a warning, the sort is left
-// out before a warning is cut (D95).
+// A line too wide leaves out, in this order, the help hint, `updated`, the
+// sort and the row range; the market states, the warnings and the next
+// attempt stay, so the sort goes before a warning is cut (D95, D127, D131).
 func (m Model) statusLine(p statusParts) string {
-	join := func(sort bool) string {
-		parts := []string{p.markets}
-		if sort {
-			parts = append(parts, "sort: "+m.sort.String())
-		}
-		parts = append(parts, p.rows, p.next)
-		parts = append(parts, p.warnings...)
-		parts = append(parts, p.updated, "? help")
+	help, sort := "? help", "sort: "+m.sort.String()
+	join := func() string {
+		parts := append([]string{p.markets, sort, p.rows, p.next}, p.warnings...)
+		parts = append(parts, p.updated, help)
 		var out []string
 		for _, s := range parts {
 			if s != "" {
@@ -406,11 +403,15 @@ func (m Model) statusLine(p statusParts) string {
 		}
 		return strings.Join(out, " · ")
 	}
-	whole := join(true)
-	if m.width <= 0 || cells(whole) <= m.width || len(p.warnings) == 0 {
-		return whole
+	line := join()
+	for _, drop := range []*string{&help, &p.updated, &sort, &p.rows} {
+		if m.width <= 0 || cells(line) <= m.width {
+			break
+		}
+		*drop = ""
+		line = join()
 	}
-	return join(false)
+	return line
 }
 
 // rowRange is the status line's `rows 1–16 of 18 ↓` when the list does not
