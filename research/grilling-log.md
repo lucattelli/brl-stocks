@@ -161,6 +161,7 @@ Sources so far:
 | D135 | **A reworded criterion stays counted in the slice that first built it;** the slice that rebuilds it lists it as reworded, and its test writer replaces the old test. | Q129, option (a), the recommendation. Process; a rule of Build status. Rejected: moving it to the new slice. | 2026-12-01 |
 | D136 | **In a group header only the group's name is bold;** the number of rows and the digest are not, and the two counts keep their colours. | Q130, option (b), the recommendation. From the boundary's critic. Details D127b. For the spec (7.3, S16.16, S16.29). | 2026-12-01 |
 | D137 | **The price flash covers the number only;** the currency symbol stays dim and is not reversed. | Q131, option (a), the recommendation. From the boundary's critic. Details D127f. For the spec (7.3, S1.38). | 2026-12-01 |
+| D138 | **The questions of the overnight build of slices 6 to 9 are answered as recommended, as built:** a group name is drawn as written, control characters included (Q132); a zero count in a group's digest has no colour (Q133); the digest counts a row by its change value as shown, so `+0,00` with a non-zero percent is neither up nor down (Q134); a group header wider than the screen is cut at its edge (Q135); in a row without a quote the name column's `—` is dim and the other `—` and `not found` are plain (Q136); no row range while no row is on screen (Q137); a status line still too wide once every part that can go has gone is cut at the screen's edge (Q138); `g` turns groups off in a config with no groups too, and the status line says so (Q139); a price merged from another process's fetch does not flash (Q140); the range bar and the sparkline's colours place the raw price, not the price as shown (Q141); on a ticker listed twice the cursor keeps its place if that place still holds the ticker, otherwise the first occurrence (Q142). | Q132–Q142 (Rounds 24 to 30), all recommendations accepted. Nothing to rework: the stack #28 to #42 built each. For the spec (7.3, 7.4). | 2026-12-02 |
 
 ## Facts learned
 
@@ -267,24 +268,7 @@ Open, from a review of the view on 2026-12-01 with the user's own watchlist (18 
 - Q126 (Round 22, spec proposals P67–P71, from the independent review of the spec change) is answered: D131. Open proposals: 0.
 - The spec is approved again (D132). Slices A to D are planned as slices 6 to 9 (Build status); the scope check and the boundary's critic were run on 2026-12-01.
 - Q127–Q131 (Round 23, the planning of slices 6 to 9) are answered: D133–D137. The spec was updated for D136 and D137 (S16.29, S1.38: 299 criteria); the approval stands. Next: `build-increment`, slice 6 increment 1.
-- Asked in Round 24, from slice 6 increment 1 (PR on `slice6/1`); the stack is built on the recommended answers:
-  - Q132 — control characters in a group name, written raw by `print`. Waits: nothing is built for it.
-  - Q133 — the colour of a zero count in a group's digest (built: uncoloured).
-  - Q134 — a row whose change value shows as zero but whose percent does not, in the digest (built: counted by the value, as the row's colour is).
-  - Q135 — a group header wider than the screen (built: cut at the screen's edge like any line).
-- Asked in Round 25, from slice 6 increment 2 (PR on `slice6/2`):
-  - Q136 — whether the `—` of a not-found or no-data row is dim (built: the name column's `—` dim, as the column is dim whatever it holds; the other `—` and `not found` plain).
-- Asked in Round 26, from slice 6 increments 3 and 4 (one PR on `slice6/3`):
-  - Q137 — the row range when only group headers or blank lines are on screen (built: left out).
-  - Q138 — a status line still too wide once every part that can go has gone (built: cut at the screen's edge).
-- Asked in Round 27, from slice 7 increment 1:
-  - Q139 — `g` when the config has no groups (built: it turns groups off all the same, and the status line says `· no groups`).
-- Asked in Round 28, from slice 7 increment 2:
-  - Q140 — a price brought by another process's fetch, merged from the cache (built: no flash; the view flashes what its own refresh brought).
-- Asked in Round 29, from slice 8 increments 2 and 3:
-  - Q141 — whether the range bar and the sparkline's colours place the raw price or the price as shown (built: the raw price).
-- Asked in Round 30, from slice 9:
-  - Q142 — the cursor on a ticker that is in the list twice (built: it keeps its place if that place still holds the ticker, otherwise the first occurrence).
+- Q132–Q142 (Rounds 24 to 30, the overnight build of slices 6 to 9) are answered: D138, as built. Next: the user's hand checks, then merging the stack #26 to #42 from the bottom.
 - Waiting on `plan-slice` (technical, in the spec's handover): how a test reads bold, dim, reverse video and yellow from the screen, and how it moves the 2 seconds of the price flash.
 - A fault to look at, not a question: on 2026-12-01 the view showed `source answer not understood: summary not updated` while all three summary entries had values.
 
