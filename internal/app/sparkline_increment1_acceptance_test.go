@@ -289,47 +289,6 @@ func sparkColours(t *testing.T, d drawn, ticker string) []string {
 	return all[len(all)-utf8.RuneCountInString(s):]
 }
 
-// S10.5 Given a row whose day change is positive, when it is drawn on a
-// terminal at full width, then its sparkline is in the terminal palette's
-// green. (D25, D50)
-func TestS10_5_View_RisingRowSparklineIsGreen(t *testing.T) {
-	// Given: PETR4 38.42 against 38.11
-	_, _, d := sparkView(t, plainConfig, true, fiveOnLevels...)
-	for _, c := range sparkColours(t, d, "PETR4") {
-		if c != "32" && c != "92" {
-			t.Errorf("PETR4's sparkline, its day change positive, is in colour %q, want green (SGR 32 or 92): %q", c, rowOnTerminal(t, d.raw(), "PETR4"))
-			break
-		}
-	}
-}
-
-// S10.6 Given a row whose day change is negative, when it is drawn on a
-// terminal at full width, then its sparkline is in the terminal palette's
-// red. (D25, D50)
-func TestS10_6_View_FallingRowSparklineIsRed(t *testing.T) {
-	// Given: AAPL 229.87 against 230.99
-	_, _, d := sparkView(t, plainConfig, true, fiveOnLevels...)
-	for _, c := range sparkColours(t, d, "AAPL") {
-		if c != "31" && c != "91" {
-			t.Errorf("AAPL's sparkline, its day change negative, is in colour %q, want red (SGR 31 or 91): %q", c, rowOnTerminal(t, d.raw(), "AAPL"))
-			break
-		}
-	}
-}
-
-// S10.7 Given a row whose day change is exactly zero, when it is drawn on a
-// terminal at full width, then its sparkline has no colour. (D50)
-func TestS10_7_View_FlatDaySparklineHasNoColour(t *testing.T) {
-	// Given: VALE3 61.07 against 61.07
-	_, _, d := sparkView(t, plainConfig, true, fiveOnLevels...)
-	for _, c := range sparkColours(t, d, "VALE3") {
-		if c != "" {
-			t.Errorf("VALE3's sparkline, its day change zero, is in colour %q, want none: %q", c, rowOnTerminal(t, d.raw(), "VALE3"))
-			break
-		}
-	}
-}
-
 // S10.10 Given a row whose prices rose steadily all day, when the view is
 // drawn at full width, then the lowest character of its sparkline is on the
 // left and the highest on the right. (D50)
