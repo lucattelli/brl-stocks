@@ -354,7 +354,7 @@ func TestVerifyView_S10_3_NoDetailOnKeys(t *testing.T) {
 			if f := strings.Fields(t); len(f) > 0 && f[0] == "TICKER" {
 				continue
 			}
-			if f := strings.Fields(t); len(f) > 0 {
+			if f := strings.Fields(noCursor(t)); len(f) > 0 {
 				isRow := false
 				for _, tk := range tickers {
 					if f[0] == tk {

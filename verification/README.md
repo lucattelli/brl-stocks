@@ -1287,3 +1287,55 @@ sparkline in the day change's colour, none for VALE3).
 Not verified from outside, for these: the colours in the user's own palette.
 Hand check: in the view of the hand check above, a row whose day crossed the
 previous close shows red and green characters in one sparkline.
+
+## The cursor row, slice 9 increment 1 (`cursor_increment1_verify_test.go`)
+
+The criteria S1.29, S9.6, S9.7, S9.25, S9.26, S9.37, S16.13 and S16.18 through
+the real build. Two groups, Um (MSFT, PETR4) and Dois (AAPL, VALE3), so the
+first row is under a header; keys j, down (over the header Dois), j, down (on
+the last row), k, up (over the header), up, up (on the first row); "nothing
+changes" is the screen watched 2 s after the key. Run of 2026-12-02: this file
+about 8 s; 3 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyCursor -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S1.29 | `TestVerifyCursor_MoveAndMark/S1_29` | One mark: `▸ MSFT    Microsoft Corp ...`, in the first cell of the two-cell margin |
+| S9.6 | `.../S9_6` | j: PETR4; j: VALE3 |
+| S9.25 | `.../S9_25` | down from PETR4 over `Dois (2) · 0▲ 1▼`: AAPL |
+| S9.26 | `.../S9_26` | down on VALE3: the screen unchanged |
+| S9.7 | `.../S9_7` | k: AAPL; up: PETR4 (over the header); up: MSFT |
+| S9.37 | `.../S9_37` | up on MSFT: the screen unchanged |
+| S16.18 | `.../S16_18` | MSFT bold; the other tickers plain |
+| S16.13 | `TestVerifyCursor_S16_13_NoColor` | `NO_COLOR=1`: `▸ MSFT`, no styled cell; j moves the mark |
+
+Outside the criteria (`TestVerifyCursor_Observations`): the cursor rests on a
+not-found row like any other; after `s` it stays on its ticker (PETR4 moved to
+the top and kept the mark), and with `g` (groups off and on) too; with one row
+j and k change nothing; with an empty config there is no mark and j changes
+nothing; on 25 rows in 15 lines the cursor goes down to the last list line
+before the list scrolls, then the list scrolls with it (`rows 2–8 of 25 ↑↓`
+...). The help reads `↑ / k    cursor up one row` and `↓ / j    cursor down
+one row`.
+
+Changed in the earlier checks for D121 and D130 (the margin of two cells and
+the cursor mark in its first cell): `screen.rowLines`, `screen.lineOf`,
+`viewBody`, `visibleRows`, `screenLineUnder` and the S10.3 check read the
+cursor mark as a space (`noCursor`), so the cursor row's first word is its
+ticker again. For D121 (the keys move the cursor; before, D93, they scrolled
+the list by one screen line): `TestVerifyView_S9_6_7_ScrollByScreenLine` now
+wants the cursor on AAPL, BBDC4, ABEV3, WEGE3, BBAS3 after j, down, j, down,
+j and back on WEGE3, ABEV3, BBDC4, AAPL, PETR4 after k, up, k, up, k (headers
+passed over); `TestVerifyView_S2_4_S9_6_7_Scroll` wants the cursor on rows 2,
+3, 4, 3, 2, and for S2.4 presses j until the list scrolls;
+`TestVerifyView_S9_11_LeftRightDoNothing` scrolls the list by moving the
+cursor past the last row on screen; `TestVerifyView_S9_8_Help` wants the
+arrows and j, k listed with `cursor` (before, `scroll`).
+
+Not verified from outside, for these: the look on the user's own terminal.
+Hand check: in the view of the hand check above, `▸` stands before the first
+row; j and k move it row by row over the group header; on a short window it
+reaches the bottom before the list scrolls.

@@ -82,7 +82,7 @@ func visibleRows(s screen, known []string) []string {
 	}
 	var out []string
 	for _, l := range s.lines {
-		if f := strings.Fields(l); len(f) > 0 && k[f[0]] {
+		if f := strings.Fields(noCursor(l)); len(f) > 0 && k[f[0]] {
 			out = append(out, f[0])
 		}
 	}
@@ -321,6 +321,12 @@ func TestVerifyView_S2_4_S9_6_7_Scroll(t *testing.T) {
 	press([]byte("j"), "j")
 	press(v.arrow('A'), "up arrow")
 	press([]byte("k"), "k")
+	// S2.4 since D121: the cursor moves down until the list scrolls.
+	var scrolled []screen
+	for i := 0; i < 14; i++ {
+		s, _ := v.pressAndSettle([]byte("j"), "j (to scroll the list)")
+		scrolled = append(scrolled, s)
+	}
 	// Recorded only (S9.11 is checked in increment 6): left and right arrows.
 	press([]byte("j"), "j")
 	sRight, chRight := v.pressAndSettle(v.arrow('C'), "right arrow")
@@ -338,7 +344,9 @@ func TestVerifyView_S2_4_S9_6_7_Scroll(t *testing.T) {
 	e.logf("OBSERVED   (S9.11) right arrow: screen changed %v, first row %d -> %d; left arrow: changed %v, first row -> %d\n",
 		chRight, first(steps[len(steps)-1].s), first(sRight), chLeft, first(sLeft))
 	e.logf("OBSERVED   application cursor keys (DECCKM) switched on by the tool: %v\n", v.modes["1"])
-	wantFirst := []int{1, 2, 3, 2, 1, 2}
+	// Changed in slice 9 for D121: the keys move the cursor row by row (before,
+	// D93: they scrolled the list by one line, and the first row moved).
+	wantCursor := []int{1, 2, 3, 2, 1}
 	prev := s0
 	moves := func(id, text string, idx []int) {
 		crit(e, id, text, func(c *ck) {
@@ -348,9 +356,9 @@ func TestVerifyView_S2_4_S9_6_7_Scroll(t *testing.T) {
 				if i > 0 {
 					p = steps[i-1].s
 				}
-				if got := first(st.s); got != wantFirst[i] {
-					c.failf("after %s: want the first row to be %s (row %d), got row %d; before it was row %d",
-						st.key, all[wantFirst[i]], wantFirst[i]+1, got+1, first(p)+1)
+				if got := cursorOn(st.s); got != all[wantCursor[i]] {
+					c.failf("after %s: want the cursor on %s, got %s; before on %s",
+						st.key, all[wantCursor[i]], got, cursorOn(p))
 				}
 				if a, b := len(visibleRows(p, all)), len(visibleRows(st.s, all)); a != b {
 					c.notef("after %s: %d rows visible, before %d", st.key, b, a)
@@ -358,8 +366,8 @@ func TestVerifyView_S2_4_S9_6_7_Scroll(t *testing.T) {
 			}
 		})
 	}
-	moves("S9.6", "down arrow and `j` scroll down by one screen line (no groups)", []int{0, 1, 2})
-	moves("S9.7", "up arrow and `k` scroll up by one screen line (no groups)", []int{3, 4})
+	moves("S9.6", "down arrow and `j` move the cursor to the next row below (no groups)", []int{0, 1, 2})
+	moves("S9.7", "up arrow and `k` move the cursor to the next row above (no groups)", []int{3, 4})
 	crit(e, "S2.4", "the summary line stays in place while scrolling", func(c *ck) {
 		want := s0.lines[0]
 		if !ibovRE.MatchString(want) {
@@ -369,6 +377,18 @@ func TestVerifyView_S2_4_S9_6_7_Scroll(t *testing.T) {
 			if st.s.lines[0] != want {
 				c.failf("after %s the first line is %q, want the summary line %q", st.key, st.s.lines[0], want)
 			}
+		}
+		moved := false
+		for i, s := range scrolled {
+			if first(s) > 0 {
+				moved = true
+			}
+			if s.lines[0] != want {
+				c.failf("after j #%d (cursor on %s, first row %d) the first line is %q", i+1, cursorOn(s), first(s)+1, s.lines[0])
+			}
+		}
+		if !moved {
+			c.failf("set-up: the list never scrolled")
 		}
 	})
 }
@@ -402,7 +422,9 @@ func TestVerifyView_S9_8_Help(t *testing.T) {
 		}
 		for _, en := range []entry{
 			{[]string{"q"}, "quit"}, {[]string{"r"}, "refresh"}, {[]string{"s"}, "sort"},
-			{[]string{"j", "↓", "down"}, "scroll"}, {[]string{"k", "↑", "up"}, "scroll"}, {[]string{"?"}, "help"},
+			// Changed in slice 9 for D121: the arrows and j, k move the cursor
+			// (before: "scroll").
+			{[]string{"j", "↓", "down"}, "cursor"}, {[]string{"k", "↑", "up"}, "cursor"}, {[]string{"?"}, "help"},
 		} {
 			found := false
 			for _, l := range s.lines {
