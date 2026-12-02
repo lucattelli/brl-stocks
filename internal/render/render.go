@@ -109,11 +109,39 @@ func (v View) sorted(tickers []market.Instrument) []market.Instrument {
 
 // Colours of the terminal's own palette (D25, spec 7.3).
 const (
-	green = "\x1b[32m"
-	red   = "\x1b[31m"
-	bold  = "\x1b[1m"
-	reset = "\x1b[0m"
+	green  = "\x1b[32m"
+	red    = "\x1b[31m"
+	bold   = "\x1b[1m"
+	dim    = "\x1b[2m"
+	yellow = "\x1b[33m"
+	reset  = "\x1b[0m"
 )
+
+// Yellow is the error line of the view in the palette's yellow (D127); s
+// as it is when the view's styling is off (NO_COLOR, D116).
+func Yellow(v View, s string) string { return v.styled(yellow, s) }
+
+// dimCell dims a row's cell in the view (D127): the name, the currency
+// symbol of the last price, and the quote time without its stale mark,
+// which is not dim (D126). Other cells are returned as they are.
+func (v View) dimCell(i int, c string) string {
+	switch i {
+	case 1:
+		return v.styled(dim, c)
+	case 2:
+		for _, sym := range []string{"R$ ", "US$ "} {
+			if strings.HasPrefix(c, sym) {
+				return v.styled(dim, strings.TrimSuffix(sym, " ")) + " " + c[len(sym):]
+			}
+		}
+	case 7:
+		if t, mark, ok := strings.Cut(c, " "); ok {
+			return v.styled(dim, t) + " " + mark
+		}
+		return v.styled(dim, c)
+	}
+	return c
+}
 
 // styled wraps s in code when the view's emphasis is on.
 func (v View) styled(code, s string) string {
@@ -331,9 +359,27 @@ func SummaryLine(v View) string {
 	return v.summaryLine()
 }
 
-// MarketLine gives the state of each market: the last line of the table and
-// the start of the view's status line (D47, D74).
+// MarketLine gives the state of each market: the last line of the table
+// (D47, D74).
 func MarketLine(v View) string { return v.prepared().marketLine() }
+
+// MarketStates is the start of the view's status line: each market's state
+// after a dot, `●` in green for an open market, `○` with no colour and not
+// dim otherwise, an unknown market's included (7.3, D127, D130, D131).
+func MarketStates(v View) string {
+	v = v.prepared()
+	state := func(m market.Market) string {
+		open, known := v.marketOpen(m)
+		switch {
+		case !known:
+			return "○ " + string(m) + " unknown"
+		case open:
+			return v.styled(green, "●") + " " + string(m) + " open"
+		}
+		return "○ " + string(m) + " closed"
+	}
+	return state(market.B3) + " · " + state(market.US)
+}
 
 // NextAttempt is the status line's part during a block: when the next
 // attempt is, as `next attempt HH:MM` in the machine's zone; "" when the
@@ -425,7 +471,7 @@ func Lines(v View) []string {
 		}
 	}
 	out := make([]string, 0, len(lines))
-	for _, l := range lines {
+	for n, l := range lines {
 		if l.cells == nil {
 			out = append(out, l.text)
 			continue
@@ -446,13 +492,20 @@ func Lines(v View) []string {
 			if val, ok := v.dayChange(l.in); ok && l.in.Symbol != "" && (i == 3 || i == 4 || i == 8) {
 				c = v.paint(c, val, 2)
 			}
+			if n > 0 {
+				c = v.dimCell(i, c)
+			}
 			if rightAligned[i] {
 				b.WriteString(pad + c)
 			} else {
 				b.WriteString(c + pad)
 			}
 		}
-		out = append(out, strings.TrimRight(b.String(), " "))
+		text := strings.TrimRight(b.String(), " ")
+		if n == 0 {
+			text = v.styled(dim, text) // the column header (D127)
+		}
+		out = append(out, text)
 	}
 	return out
 }
