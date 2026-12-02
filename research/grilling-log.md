@@ -15,7 +15,7 @@ Sources so far:
 - `internal/` and `cmd/` — the one-shot mode (`print`), implemented on 2026-11-23 as the first slice, against 31 acceptance tests written beforehand from the spec by a separate agent (`internal/app/print_acceptance_test.go`).
 - `verification/` — a stand-in for the source, 43 checks that run the built binary, and a feature map; written by a separate agent on 2026-11-24 as the first by-hand run of a future `create-verification` skill. After the fix and D73: 42 pass, the slow recovery check passed in its own run. Extended on 2026-11-24 with long checks behind `BRL_VERIFY_SLOW` and `BRL_VERIFY_LONG` (F34).
 - `research/build/one-shot/` — briefs and reports of the second test-writing and verification runs of the one-shot slice (2026-11-24), the first written with the `story-to-tests` and `create-verification` skills. `internal/app/print_shared_acceptance_test.go` holds the second batch of acceptance tests (30 tests, F33).
-- `docs/spec.md` was reopened as a draft on 2026-12-01 for D114–D127 (the review of the view): 7.3 and 7.4 rewritten where the decisions touch them, 63 criteria added and 15 reworded (259 in all), proposals P57–P66 settled as D128–D130 (Q123–Q125); then an independent review, whose findings were fixed (two-result criteria split, 38 criteria added, most for decided behaviour that had none, stale proposal rows and coverage rows noted) and which left P67–P71, settled as D131 (Q126); 297 criteria; open proposals: 0. Approved again (D132). An independent review of the change was started.
+- `docs/spec.md` was reopened as a draft on 2026-12-01 for D114–D127 (the review of the view): 7.3 and 7.4 rewritten where the decisions touch them, 58 criteria added and 16 reworded (259 in all, from 201), proposals P57–P66 settled as D128–D130 (Q123–Q125); then an independent review, whose findings were fixed (two-result criteria split, 38 criteria added, most for decided behaviour that had none, stale proposal rows and coverage rows noted) and which left P67–P71, settled as D131 (Q126); 297 criteria; open proposals: 0. Approved again (D132). An independent review of the change was started.
 - `research/measurements/2026-11-26/` — the source logged across a US holiday, a B3 close, the overnight change of session, both opens and a US early close, 2026-11-26 to 27, for Q62 (F43–F47)
 
 ---
@@ -217,7 +217,7 @@ The four assumptions of the view's review (2026-12-01) were raised as spec propo
 
 _Questions waiting on research or on the user, and what they wait on._
 
-Last round: Round 22 (Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
+Last round: Round 23 (Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
 
 Reopened on 2026-11-23 by the design exploration (D37 stands for the behaviour agreed up to Q37).
 
@@ -256,7 +256,13 @@ Open, from a review of the view on 2026-12-01 with the user's own watchlist (18 
 - Q115–Q122 (Round 20) are answered: D120–D127.
 - Q123–Q125 (Round 21, spec proposals P57–P66) are answered: D128–D130. Open proposals: 0.
 - Q126 (Round 22, spec proposals P67–P71, from the independent review of the spec change) is answered: D131. Open proposals: 0.
-- The spec is approved again (D132). Next: `plan-slice` for slices A to D.
+- The spec is approved again (D132). Slices A to D are planned as slices 6 to 9 (Build status); the scope check and the boundary's critic were run on 2026-12-01.
+- Asked in Round 23, from the planning of slices 6 to 9; work goes on above them on the recommended answers:
+  - Q127 — one first pull request for the four slices, and one stack above it. Waits: how the plan lands.
+  - Q128 — approval of two design changes: styling codes in the view's frames, and 20 prices kept per row. Waits: slice 6 increment 1 (bold), slice 8 increment 1 (20 prices).
+  - Q129 — how a reworded criterion is counted in Build status. Waits: the Build status rows of slices 6 to 9.
+  - Q130 — whether a group header's bold covers the whole header or only the name (from the boundary's critic; S16.16, S16.17). Waits: slice 6 increment 1.
+  - Q131 — whether the price flash covers the currency symbol (from the boundary's critic; S1.26). Waits: slice 7 increment 2.
 - Waiting on `plan-slice` (technical, in the spec's handover): how a test reads bold, dim, reverse video and yellow from the screen, and how it moves the 2 seconds of the price flash.
 - A fault to look at, not a question: on 2026-12-01 the view showed `source answer not understood: summary not updated` while all three summary entries had values.
 
@@ -281,6 +287,10 @@ _The product is built in slices: a group of acceptance criteria that reaches the
 | 3 | Live refresh in the view | 30 criteria tagged `view` in four increments (8, 5, 8, 9), by `research/build/live-refresh/scope.md`; S5.9 and S5.11 wait on Q62; QR4, QR5, QR6, QR8, QR11 with the view open, by verification | Verified (2026-11-25): PR 0 #11; increment 1 #12 (time passes with a healthy source); increment 2 #13 (failures over time; other processes' fetches; QR4, QR5 scaled); increment 3 #14 (`r`); increment 4 #15 (config changes while open); closing PR #16. F41 | Approval: the view's clock in the test boundary (#11). Q95–Q98 answered (D99–D102), recorded in #17. Hand checks: `research/build/live-refresh/hand-checks.md`. Not run: the SLOW and LONG checks. S5.9 and S5.11 need Q62 |
 | 4 | Sparkline | 22 criteria tagged `view` (S10.1–S10.22) in one increment, by `research/build/sparkline/scope.md`; S10.9 by verification | Verified (2026-11-26): PR 0 #18; increment 1 #19 (the sparkline); closing PR on top. F42 | Q99–Q102 answered (D104–D107): S10.11–S10.22 join increment 1. Q103–Q105 answered (D108–D110), recorded in the PR on top. Hand checks: `research/build/sparkline/hand-checks.md`. Test boundary unchanged |
 | 5 | Close, open and holidays (Q62) | 10 criteria (S5.3, S5.8, S5.9, S5.11, S5.13–S5.17, S13.5) in one increment, by `research/build/market-hours/scope.md` | Verified (2026-11-27): the research PR #22; increment 1 in the PR on top. 14 acceptance tests (5 red, 9 shown failing), the build in `internal/market/plan.go`, new verification checks; ordinary verification 438 s | Hand checks: `research/build/market-hours/hand-checks.md` (B3's closing price; the next holidays, 24 and 25 Dec). S5.17 by acceptance test and hand check only |
+| 6 | Readable list (slice A of the view's review, D114) | 38 criteria in four increments (13, 10, 7, 8), by `research/build/readable-list/scope.md`: group headers and names (view and `print`); dim text, yellow, dots, no styling with `NO_COLOR`; the status line's parts; what a narrow status line leaves out | Planned (2026-12-01) | Approvals pending in the first PR: the boundary's styling, the 20 kept prices (Q128). Q127, Q129 |
+| 7 | Movers (slice B) | 23 criteria in two increments (13, 10), by `research/build/movers/scope.md`: groups off and the sort mark; the size of the day change and the price flash | Planned (2026-12-01) | As slice 6 |
+| 8 | Columns and width (slice C) | 27 criteria in three increments (11, 10, 6), by `research/build/columns-and-width/scope.md`: the drop order and the sparkline's width; the range bar (view and `print`); the sparkline's colour and the stale mark | Planned (2026-12-01) | As slice 6; the 20 kept prices are needed from increment 1 |
+| 9 | The cursor row and closed rows (slice D) | 24 criteria in four increments (8, 4, 5, 7), by `research/build/cursor-and-closed-rows/scope.md`: the cursor's mark and movement; the cursor and the scrolling list; the cursor stays on its ticker; rows of a closed market dimmed | Planned (2026-12-01) | As slice 6 |
 | G1 | Groundwork: CI (D83) | — | Done 2026-11-24 (PR #1): passed; failed on a planted fault (wrong green, caught by TestS16_1); passed on the revert | Branch protection on `main` (D84), set by the user |
 
 ## Research backlog

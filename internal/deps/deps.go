@@ -62,8 +62,10 @@ type Frame struct {
 	Width, Height int
 	// Lines has exactly Height entries; each holds at most Width terminal
 	// cells once SGR codes are taken out, and is not padded. The only SGR
-	// codes are ESC[32m (green), ESC[31m (red) and ESC[0m (reset); none
-	// at all when NO_COLOR is set.
+	// codes are 0 (reset), 1 (bold), 2 (dim), 7 (reverse video), 31 (red),
+	// 32 (green) and 33 (yellow), one or more to a sequence, joined by ";";
+	// none at all when NO_COLOR is set (design: the view's test boundary,
+	// "Styling", proposed).
 	Lines []string
 	// Now is the view's clock when the frame was drawn.
 	Now    time.Time
