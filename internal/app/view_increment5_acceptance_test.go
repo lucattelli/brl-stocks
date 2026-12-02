@@ -278,7 +278,8 @@ func rowsUnder(t *testing.T, f, header string) []string {
 		is[tk] = true
 	}
 	var got []string
-	for _, l := range lines(f)[lineIndex(t, f, header)+1:] {
+	// the header starts with the group's name and carries a digest (D127)
+	for _, l := range lines(f)[groupHeaderAt(t, f, header)+1:] {
 		fl := strings.Fields(l)
 		if len(fl) == 0 || !is[fl[0]] {
 			break
@@ -308,7 +309,7 @@ func TestS9_6_View_DownOrJScrollsDownOneLine(t *testing.T) {
 		})
 		t.Run(key+" with group headers", func(t *testing.T) {
 			// Given: two groups; the list starts with the header Brasil, and
-			// the header US is its twelfth line
+			// the header US is its thirteenth line, under a blank line (D127)
 			v, before := groupedScrollView(t)
 			at := firstListLine(t, before)
 			if at != 0 {
@@ -317,7 +318,7 @@ func TestS9_6_View_DownOrJScrollsDownOneLine(t *testing.T) {
 
 			// When: pressed until both headers have left the top, one press
 			// at a time
-			for at <= 11 {
+			for at <= 12 {
 				v.send(key)
 				f := v.settled().text()
 
@@ -357,14 +358,15 @@ func TestS9_7_View_UpOrKScrollsUpOneLine(t *testing.T) {
 		})
 		t.Run(key+" with group headers", func(t *testing.T) {
 			// Given: two groups, scrolled down past both headers (the
-			// header US is the twelfth line of the list)
+			// header US is the thirteenth line of the list, under a blank
+			// line, D127)
 			v, _ := groupedScrollView(t)
-			for i := 0; i < 12; i++ {
+			for i := 0; i < 13; i++ {
 				v.send(deps.KeyDown)
 			}
 			at := firstListLine(t, v.settled().text())
-			if at != 12 {
-				t.Fatalf("given not established: twelve down arrows put %q at the top, want %q", groupedLines()[at], groupedLines()[12])
+			if at != 13 {
+				t.Fatalf("given not established: thirteen down arrows put %q at the top, want %q", groupedLines()[at], groupedLines()[13])
 			}
 
 			// When: pressed until the list is back at its first line, one
@@ -466,7 +468,7 @@ func TestS9_10_View_GroupsKeepFileOrderWhenSorted(t *testing.T) {
 	}
 
 	// Then
-	if us, brasil := lineIndex(t, f, "US"), lineIndex(t, f, "Brasil"); us > brasil {
+	if us, brasil := groupHeaderAt(t, f, "US"), groupHeaderAt(t, f, "Brasil"); us > brasil {
 		t.Errorf("the group US, first in the file, is drawn below Brasil (lines %d, %d):\n%s", us, brasil, f)
 	}
 }

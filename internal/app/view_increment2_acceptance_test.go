@@ -188,61 +188,25 @@ func TestS2_8_View_IbovespaPercent(t *testing.T) {
 // S4 - Groups
 // ---------------------------------------------------------------------------
 
-// S4.1 Given a config with the groups "Brasil" and "US" in that order, when
-// the view is drawn, then each name appears as a header above its rows, in
-// that order. (D16, D50)
-func TestS4_1_View_GroupHeadersInFileOrder(t *testing.T) {
-	cases := []struct {
-		name   string
-		b3, us []string
-		load   func(w *world)
-	}{
-		{"criterion", []string{"PETR4", "VALE3"}, []string{"AAPL", "MSFT"}, func(w *world) { loadQuotes(w.src, w.now, true) }},
-		{"20 tickers", twentyB3, twentyUS, func(w *world) { loadTwenty(w.src, w.now) }},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			// Given
-			config := "[[group]]\nname = \"Brasil\"\ntickers = [\"" + strings.Join(c.b3, `", "`) + "\"]\n\n" +
-				"[[group]]\nname = \"US\"\ntickers = [\"" + strings.Join(c.us, `", "`) + "\"]\n"
-			w := newWorld(t, bothOpen, config)
-			c.load(w)
-
-			// When
-			f := openView(t, w, viewOpts{}).settled().text()
-
-			t.Logf("frame:\n%s", f)
-
-			// Then: Brasil, its rows, US, its rows
-			brasil, us := lineIndex(t, f, "Brasil"), lineIndex(t, f, "US")
-			if brasil >= us {
-				t.Errorf("the header Brasil (line %d) is not above the header US (line %d):\n%s", brasil, us, f)
-			}
-			for _, tk := range c.b3 {
-				if i := rowIndex(t, f, tk); i <= brasil || i >= us {
-					t.Errorf("row %s (line %d) is not under the header Brasil (line %d), above US (line %d):\n%s", tk, i, brasil, us, f)
-				}
-			}
-			for _, tk := range c.us {
-				if i := rowIndex(t, f, tk); i <= us {
-					t.Errorf("row %s (line %d) is not under the header US (line %d):\n%s", tk, i, us, f)
-				}
-			}
-		})
-	}
-}
+// S4.1 was reworded on 2026-12-01 (D127): its test is now in
+// readable_increment1_acceptance_test.go.
 
 // noHeaderBetween checks that every non-blank line from the first row to the
-// last row is a row of the tickers, except the named headers allowed.
+// last row is a row of the tickers, except the headers of the groups allowed.
 func noHeaderBetween(t *testing.T, frame string, allowed []string, tickers ...string) {
 	t.Helper()
 	is := map[string]bool{}
 	for _, tk := range tickers {
 		is[tk] = true
 	}
-	ok := map[string]bool{}
-	for _, a := range allowed {
-		ok[a] = true
+	// a header starts with its group's name and carries a digest (D127)
+	allowedHeader := func(l string) bool {
+		for _, a := range allowed {
+			if isHeaderOf(l, a) {
+				return true
+			}
+		}
+		return false
 	}
 	ls := lines(frame)
 	first, last := -1, -1
@@ -259,7 +223,7 @@ func noHeaderBetween(t *testing.T, frame string, allowed []string, tickers ...st
 	}
 	for _, l := range ls[first : last+1] {
 		f := strings.Fields(l)
-		if len(f) == 0 || is[f[0]] || ok[strings.TrimSpace(l)] {
+		if len(f) == 0 || is[f[0]] || allowedHeader(l) {
 			continue
 		}
 		t.Errorf("a line among the rows is neither a row nor an allowed header: %q\n%s", l, frame)
@@ -312,7 +276,8 @@ tickers = ["VALE3", "ITUB4"]
 	f := openView(t, w, viewOpts{}).settled().text()
 
 	// Then: first
-	brasil := lineIndex(t, f, "Brasil")
+	// the header starts with the group's name and carries a digest (D127)
+	brasil := groupHeaderAt(t, f, "Brasil")
 	for _, tk := range []string{"PETR4", "AAPL"} {
 		if i := rowIndex(t, f, tk); i >= brasil {
 			t.Errorf("row %s (line %d), outside groups, is not above the header Brasil (line %d):\n%s", tk, i, brasil, f)

@@ -698,42 +698,8 @@ func TestS13_7_PipedOutputHasNoColourCodes(t *testing.T) {
 	}
 }
 
-// S13.8 Given a config with groups, when `brl-stocks print` is run, then each
-// group's name is on a line of its own above its rows. (D16, D50)
-func TestS13_8_GroupNamesOnTheirOwnLines(t *testing.T) {
-	// Given: a config with two groups, at a path given with --config
-	w := newWorld(t, bothOpen, plainConfig)
-	loadQuotes(w.src, w.now, true)
-	path := filepath.Join(t.TempDir(), "watchlist.toml")
-	config := `tickers = ["PETR4"]
-
-[[group]]
-name = "Brasil"
-tickers = ["VALE3", "ITUB4"]
-
-[[group]]
-name = "Tech"
-tickers = ["AAPL", "MSFT"]
-`
-	if err := os.WriteFile(path, []byte(config), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// When
-	r := w.runOK("--config", path, "print")
-
-	// Then
-	brasil, tech := lineIndex(t, r.stdout, "Brasil"), lineIndex(t, r.stdout, "Tech")
-	petr := rowIndex(t, r.stdout, "PETR4")
-	vale, itub := rowIndex(t, r.stdout, "VALE3"), rowIndex(t, r.stdout, "ITUB4")
-	appl, micr := rowIndex(t, r.stdout, "AAPL"), rowIndex(t, r.stdout, "MSFT")
-	if !(petr < brasil && brasil < vale && brasil < itub) {
-		t.Errorf("group name Brasil is not above its rows and below the rows before it:\n%s", r.stdout)
-	}
-	if !(vale < tech && itub < tech && tech < appl && tech < micr) {
-		t.Errorf("group name Tech is not above its rows and below the rows of Brasil:\n%s", r.stdout)
-	}
-}
+// S13.8 was reworded on 2026-12-01 (D127): its test is now in
+// readable_increment1_acceptance_test.go.
 
 // S13.9 Given a source that does not answer, when `brl-stocks print` is run,
 // then it prints and exits within 11 seconds. (D50)

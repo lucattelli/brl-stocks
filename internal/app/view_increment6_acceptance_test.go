@@ -94,9 +94,11 @@ func groupedConfig() string {
 }
 
 // groupedLines are the screen lines of groupedConfig's list in file order:
-// each group header, then its rows (7.3).
+// each group header, then its rows (7.3). A header is named here by its
+// group; "" is the blank line that stands above the header US, which is not
+// the first line of the list (D127).
 func groupedLines() []string {
-	return append(append(append([]string{"Brasil"}, twentyB3...), "US"), twentyUS...)
+	return append(append(append([]string{"Brasil"}, twentyB3...), "", "US"), twentyUS...)
 }
 
 // groupedScrollView opens the view on groupedConfig on a terminal shorter
@@ -116,17 +118,27 @@ func groupedScrollView(t *testing.T) (*viewRun, string) {
 }
 
 // listOnScreen lists, top to bottom, the lines of the frame that are one of
-// groupedLines: a group header (the name alone on its line) or a row (its
-// ticker first).
+// groupedLines: a group header (a line that starts with the group's name,
+// D127), the blank line right above the header US, or a row (its ticker
+// first).
 func listOnScreen(f string) []string {
 	is := map[string]bool{}
 	for _, l := range groupedLines() {
 		is[l] = true
 	}
 	var got []string
-	for _, l := range lines(f) {
-		if name := strings.TrimSpace(l); name == "Brasil" || name == "US" {
-			got = append(got, name)
+	ls := lines(f)
+	for i, l := range ls {
+		if isHeaderOf(l, "Brasil") {
+			got = append(got, "Brasil")
+			continue
+		}
+		if isHeaderOf(l, "US") {
+			got = append(got, "US")
+			continue
+		}
+		if strings.TrimSpace(l) == "" && i+1 < len(ls) && isHeaderOf(ls[i+1], "US") {
+			got = append(got, "")
 			continue
 		}
 		if fl := strings.Fields(l); len(fl) > 0 && is[fl[0]] && fl[0] != "Brasil" && fl[0] != "US" {
