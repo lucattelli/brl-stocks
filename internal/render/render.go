@@ -26,6 +26,10 @@ type View struct {
 	Width  int            // the screen's width, to drop columns from; 0: no limit (the table)
 	// Sparkline adds the TODAY column: the view has it, print does not (7.3, 7.4).
 	Sparkline bool
+	// Emphasis is the view's styling beyond the day change's colour: the
+	// group name bold and the digest's counts coloured (D127, D136). The
+	// table has none (D115). It counts only with Colour.
+	Emphasis bool
 
 	memo *memo // what one drawing computes once, not per row; set by prepared
 }
@@ -107,17 +111,59 @@ func (v View) sorted(tickers []market.Instrument) []market.Instrument {
 const (
 	green = "\x1b[32m"
 	red   = "\x1b[31m"
+	bold  = "\x1b[1m"
 	reset = "\x1b[0m"
 )
+
+// styled wraps s in code when the view's emphasis is on.
+func (v View) styled(code, s string) string {
+	if !v.Colour || !v.Emphasis {
+		return s
+	}
+	return code + s + reset
+}
+
+// shownSign is the sign of a day change as it is shown with the given
+// decimals: 0 when it shows as zero (D50, D130).
+func shownSign(change float64, decimals int) int {
+	r := math.Round(change * math.Pow(10, float64(decimals)))
+	switch {
+	case r > 0:
+		return 1
+	case r < 0:
+		return -1
+	}
+	return 0
+}
+
+// groupHeader is a group's header line: its name, then a digest of the
+// number of rows, the rows up and the rows down, by the day change as shown;
+// a change shown as zero, a not-found row and a row with no data count in
+// the number only (7.3, D127, D130). In the view the name is bold and the
+// two counts are green and red (D136).
+func (v View) groupHeader(name string, rows []market.Instrument) string {
+	up, down := 0, 0
+	for _, in := range rows {
+		if val, ok := v.dayChange(in); ok {
+			switch shownSign(val, 2) {
+			case 1:
+				up++
+			case -1:
+				down++
+			}
+		}
+	}
+	return fmt.Sprintf("%s (%d) · %s %s", v.styled(bold, name), len(rows),
+		v.styled(green, fmt.Sprintf("%d▲", up)), v.styled(red, fmt.Sprintf("%d▼", down)))
+}
 
 // paint colours s by the sign of a day change as it is shown with the given
 // decimals; a change that shows as zero stays uncoloured (D50).
 func (v View) paint(s string, change float64, decimals int) string {
-	r := math.Round(change * math.Pow(10, float64(decimals)))
-	switch {
-	case !v.Colour || r == 0:
+	switch sign := shownSign(change, decimals); {
+	case !v.Colour || sign == 0:
 		return s
-	case r > 0:
+	case sign > 0:
 		return green + s + reset
 	}
 	return red + s + reset
@@ -309,16 +355,22 @@ func Lines(v View) []string {
 		header, rightAligned = header[:8], rightAligned[:8]
 	}
 	type line struct {
-		cells []string // nil: a group name, in text
+		cells []string // nil: a group header or a blank line, in text
 		text  string
 		in    market.Instrument
 	}
 	lines := []line{{cells: header}}
 	for _, g := range v.Cfg.Groups {
+		rows := v.sorted(g.Tickers)
 		if g.Name != "" {
-			lines = append(lines, line{text: g.Name})
+			// A blank line above each group header, except when it is the
+			// first line of the list (D127).
+			if len(lines) > 1 {
+				lines = append(lines, line{})
+			}
+			lines = append(lines, line{text: v.groupHeader(g.Name, rows)})
 		}
-		for _, in := range v.sorted(g.Tickers) {
+		for _, in := range rows {
 			lines = append(lines, line{cells: v.row(in), in: in})
 		}
 	}
@@ -427,9 +479,11 @@ func (v View) row(in market.Instrument) []string {
 	if br {
 		symbol = "R$ "
 	}
+	// A name longer than 24 characters is cut to 24, the last of them `…`;
+	// no suffix is removed (7.3, 7.4, D127, D130).
 	name := q.Name
-	if utf8.RuneCountInString(name) > 24 {
-		name = string([]rune(name)[:24])
+	if r := []rune(name); len(r) > nameWidth {
+		name = string(r[:nameWidth-1]) + "…"
 	}
 	val, pct := change(q)
 	when := v.quoteTime(q.Time)
@@ -442,6 +496,9 @@ func (v View) row(in market.Instrument) []string {
 		number(q.Low, 2, br), number(q.High, 2, br), when, Sparkline(q),
 	)
 }
+
+// nameWidth is the widest the name column gets (D130).
+const nameWidth = 24
 
 // cells is a row's cells, with the sparkline only when v has the column.
 func (v View) cells(c ...string) []string {
