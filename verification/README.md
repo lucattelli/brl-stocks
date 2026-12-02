@@ -572,7 +572,7 @@ checks and the 11 criteria pass.
 | S9.6, S9.7 | `TestVerifyView_S9_6_7_ScrollByScreenLine/S9_6`, `/S9_7` | Interim behaviour until slice 9, which replaces this check with the cursor (D121): the keys scroll by one screen line (D93, D92), and since D127 the blank line above a group header is a screen line too. 25 tickers: PETR4, AAPL outside groups, `Brasil` (BBDC4), `Outros` (23); 120 x 15. The top screen line under the column header after `j`, down, `j`, down, `j`: `AAPL`, blank, `Brasil (1) ...`, `BBDC4`, blank; then `k`, up, `k`, up, `k`: `BBDC4`, `Brasil (1) ...`, blank, `AAPL`, `PETR4`. Before D127: `AAPL`, `Brasil`, `BBDC4`, `Outros`, `ABEV3` |
 | S9.11 | `TestVerifyView_S9_11_LeftRightDoNothing` | The same list scrolled by three `j`; right, left (as the terminal mode sends them), then both again as CSI and as SS3: the screen identical, each watched for 2 s. `j` afterwards still scrolls |
 | S12.6 | `TestVerifyView_S12_6_ConfigPathWithTilde/*` | No config; `XDG_CONFIG_HOME` unset (`~/.config/brl-stocks/config.toml`) and `~/xdg` (`~/xdg/brl-stocks/config.toml`); 120 and 200 columns; the home folder's real path nowhere on screen |
-| S12.7, S12.8 | `TestVerifyView_S12_7_8_SortLeftOutBeforeWarning/S12_7`, `/S12_8` | Whole status line 114 wide: `B3 open · US open · sort: file order · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`; without the sort 95. At 95, 96, 104, 113 (resized and started): `B3 open · US open · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`. Recorded: at 114 the whole line; at 94 the warning cut by one character (`...config.tom`, no ellipsis) |
+| S12.7, S12.8 | `TestVerifyView_S12_7_8_SortLeftOutBeforeWarning/S12_7`, `/S12_8` | Changed for D127 (slice 6): the line at 200 columns now ends with `updated HH:MM · ? help`, left out before the sort; the widths are taken from the line without those two parts (2026-12-02: with its sort 118, without it 99). Before D127: whole status line 114 wide: `B3 open · US open · sort: file order · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`; without the sort 95. At 95, 96, 104, 113 (resized and started): `B3 open · US open · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`. Recorded: at 114 the whole line; at 94 the warning cut by one character (`...config.tom`, no ellipsis) |
 | S15.10 | `TestVerifyView_S15_10_CacheFolderWithTilde/*` | Cache folder 0555 at `~/.cache/brl-stocks` (`XDG_CACHE_HOME` unset) and `~/xc/brl-stocks`: status line `... · quotes are not kept: ~/.cache/brl-stocks cannot be written`. Skipped as root |
 | S18.5, S18.6 | `TestVerifyView_S18_5_6_NoTerminal/S18_5`, `/S18_6` | Pipes; pipes with `--config`; stdout to a file with stdin and stderr on a terminal; stdout and stderr to files with stdin on a terminal: exit 2, no request, nothing on stdout, one line `brl-stocks: the full-screen view needs a terminal; for redirected output use \`brl-stocks print\`` |
 
@@ -1000,3 +1000,55 @@ Hand check: in the view of the hand check above, the column header, names,
 currency symbols and times are fainter; stop the stand-in and wait for the
 next refresh: the error line is yellow; `NO_COLOR=1 brl-stocks` shows none of
 it.
+
+## Readable list, slice 6 increments 3 and 4: the status line (`readable_increment3_verify_test.go`)
+
+The status line's parts (S9.18, S9.19, S9.21, S9.24, S9.31, S9.44, S9.45) and a
+narrow status line (S9.22, S9.23, S9.29, S9.30, S9.33, S9.46, S12.7, S12.8)
+through the real build. Widths are derived from the whole status line read at
+200 columns, cut into parts at ` · ` (`partKind`: states, sort, range, next
+attempt, warning, updated, help); each criterion is checked at both ends of
+its interval, resized and started at that width. Run of 2026-12-02: this file
+about 25 s; 7 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyReadable3 -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S9.18 | `TestVerifyReadable3_RangeHelpUpdated/S9_18` | 18 tickers, no group; views started at 16 to 24 lines: 16 rows at 120 x 20, status `● B3 open · ● US open · sort: file order · rows 1–16 of 18 ↓ · updated HH:MM · ? help` |
+| S9.19 | `.../S9_19` | All 18 rows fit (from 22 lines, and at 40): no range |
+| S9.21 | `.../S9_21` | At 200 columns the line ends `? help` |
+| S9.24 | `.../S9_24` | `updated HH:MM` with the minute of the stand-in's answers (TZ=UTC), at 120 columns |
+| S9.31 | `TestVerifyReadable3_S9_31_RangeCountsRows` | 3 groups of 6 on 120 x 15: `rows 1–8 of 18 ↓` (headers and blank lines not counted) |
+| S9.44 | `TestVerifyReadable3_UpdatedFromCache/S9_44_earlier_day` | `print` leaves the cache; every time in the cache file moved back two days (the only way without waiting a day: the cache file is edited); stand-in stopped: `updated DD/MM` of two days ago |
+| S9.45 | `.../S9_45_no_cache/{status_503,no_connection}` | No `updated` at 200 columns |
+| S9.22, S9.29 | `TestVerifyReadable3_NarrowStatusLine/S9_22`, `/S9_29` | 18 tickers on 15 lines, whole line 85 cells; at 84 and 76 (whole without help): no `? help`, `updated` shown |
+| S9.23, S9.30 | `.../S9_23`, `/S9_30` | At 75 and 60: no `updated`, the sort shown |
+| S9.33 | `.../S9_33` | At 59 and 41 (states and range): no sort, `rows 1–11 of 18 ↓` whole |
+| S9.46 | `TestVerifyReadable3_S9_46_BlockNarrow` | 429 from the start: whole line `○ B3 unknown · ○ US unknown · sort: file order · next attempt HH:MM · ? help` (76); at 75, 49 and 48 the next attempt is shown whole |
+| S12.7, S12.8 | `TestVerifyReadable3_S12_7_8_Warning` | No config (`~/.config/...`); "the line with its sort" is the whole line without `updated` and `? help`; at 99 and 117 columns: no sort, the whole warning. The old check `TestVerifyView_S12_7_8_SortLeftOutBeforeWarning` was brought up to date the same way (D127) |
+
+Outside the criteria (`TestVerifyReadable3_NarrowStatusLine/every_width_120_to_20`,
+`TestVerifyReadable3_RangeObservations`, the observations above): asserted at
+every width from 120 down to 20 (resized one column at a time) that no status
+line is wider than the screen and that a part is shown only while every part
+that leaves after it is shown; the line went `... · ? help` (from 85),
+without help (84), without `updated` (75), without the sort (59), states only
+(40); at 20 columns the market states themselves are cut (`● B3 open · ● US
+ope`). During a block the next attempt is cut rather than kept below 48
+columns (`next attempt 03:5` at 47). Scrolling 25 tickers on 120 x 15 to the
+end and back: the range follows every step (`rows 2–8 of 25 ↑↓` ... `rows
+15–25 of 25 ↑` ... `rows 1–7 of 25 ↓`), and its arrows always name the
+sides with rows off screen; with group headers on screen the range's length
+changes from step to step (`3–9`, `3–10`, `3–11`). A list exactly as tall as
+the screen (18 rows at 120 x 22) shows no range; one line less shows `rows
+1–17 of 18 ↓`. 25 tickers keep their warning (`25 tickers; the tool is
+designed for 20`) and lose `? help` first at 120 columns. After a failed
+refresh `updated` keeps the minute of the cache's fetch.
+
+Not verified from outside, for these: the status line in the user's own
+terminal and its width. Hand check: in the view of the hand check above,
+narrow the window slowly from 120 columns and watch `? help`, then `updated`,
+then the sort leave; shorten it until `rows a–b of n ↓` appears.
