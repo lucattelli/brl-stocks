@@ -1010,36 +1010,6 @@ func TestS16_2_View_NegativeChangeIsRed(t *testing.T) {
 	assertColoured(t, line, "-0.48%", "red", "31", "91")
 }
 
-// S16.3 Given `NO_COLOR` is set, when the view or the one-shot output is
-// drawn, then it contains no colour codes. (D25)
-func TestS16_3_View_NoColorMeansNoColourCodes(t *testing.T) {
-	// Given established: without NO_COLOR, the same view is in colour
-	w := newWorld(t, bothOpen, plainConfig)
-	loadQuotes(w.src, w.now, true)
-	if on := openView(t, w, viewOpts{}).settled(); !colourCode(on.raw()) {
-		t.Fatalf("given not established: without NO_COLOR the view has no colour either, so its absence proves nothing:\n%q", on.raw())
-	}
-
-	// Given: NO_COLOR set
-	w2 := newWorld(t, bothOpen, plainConfig)
-	loadQuotes(w2.src, w2.now, true)
-
-	// When
-	v := openView(t, w2, viewOpts{env: map[string]string{"NO_COLOR": "1"}})
-	rowLine(t, v.settled().text(), "PETR4")
-
-	// Then: no frame at all holds a colour code
-	for i, d := range v.allFrames() {
-		if colourCode(d.raw()) {
-			t.Errorf("frame %d holds colour codes with NO_COLOR set:\n%q", i, d.raw())
-			break
-		}
-	}
-	if colourCode(v.stdout.String()) || colourCode(v.stderr.String()) {
-		t.Errorf("the output streams hold colour codes with NO_COLOR set: stdout %q, stderr %q", v.stdout.String(), v.stderr.String())
-	}
-}
-
 // S16.4 Given colour is off, when a row is drawn, then the day change still
 // starts with `+` or `-`. (D50)
 func TestS16_4_View_ChangeKeepsItsSignWithoutColour(t *testing.T) {

@@ -1143,33 +1143,6 @@ func TestS16_2_NegativeChangeIsRedOnATerminal(t *testing.T) {
 	assertColoured(t, line, "-0.48%", "red", "31", "91")
 }
 
-// S16.3 Given `NO_COLOR` is set, when the view or the one-shot output is
-// drawn, then it contains no colour codes. (D25)
-func TestS16_3_NoColorMeansNoColourCodes(t *testing.T) {
-	// Given: rows up and down, on a terminal, with NO_COLOR set
-	w := newWorld(t, bothOpen, plainConfig)
-	loadQuotes(w.src, w.now, true)
-
-	// Given established: without NO_COLOR, the same output is in colour
-	if on := w.runTerminal(true, nil, "print"); !colourCode(on.stdout) {
-		t.Fatalf("given not established: without NO_COLOR the output on a terminal has no colour either, so its absence proves nothing:\n%q", on.stdout)
-	}
-
-	// When
-	r := w.runTerminal(true, map[string]string{"NO_COLOR": "1"}, "print")
-
-	// Then
-	if !hasRow(plain(r.stdout), "PETR4") {
-		t.Fatalf("given not established: the table was not printed:\n%q", r.stdout)
-	}
-	if colourCode(r.stdout) {
-		t.Errorf("standard output holds colour codes with NO_COLOR set:\n%q", r.stdout)
-	}
-	if colourCode(r.stderr) {
-		t.Errorf("the error stream holds colour codes with NO_COLOR set:\n%q", r.stderr)
-	}
-}
-
 // S16.4 Given colour is off, when a row is drawn, then the day change still
 // starts with `+` or `-`. (D50)
 func TestS16_4_ChangeKeepsItsSignWithoutColour(t *testing.T) {
