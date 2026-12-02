@@ -221,8 +221,10 @@ func TestS10_2_View_ClosedMarketShowsTheLastTradingDay(t *testing.T) {
 func TestS10_3_View_NoKeyOpensAnAlertDetailOrNews(t *testing.T) {
 	// Given: rows with a series. What the screen holds besides the rows
 	// (summary line, header, any other line), the status line apart (it
-	// shows the sort), must stay as it was: an alert, a detail view or news
-	// would be a line or a screen of its own.
+	// shows the sort and `no groups`), must stay as it was: an alert, a
+	// detail view or news would be a line or a screen of its own. The column
+	// header is compared by its words, without the mark of the sorted
+	// column, `▲` or `▼` (7.3, D127).
 	_, v, d := sparkView(t, plainConfig, true, fiveOnLevels...)
 	tickers := []string{"PETR4", "VALE3", "AAPL"}
 	others := func(f string) ([]string, []string) {
@@ -234,6 +236,14 @@ func TestS10_3_View_NoKeyOpensAnAlertDetailOrNews(t *testing.T) {
 			case len(fs) == 0 || l == st:
 			case hasRow(l, "PETR4") || hasRow(l, "VALE3") || hasRow(l, "AAPL"):
 				rows = append(rows, fs[0])
+			case fs[0] == "TICKER":
+				var words []string
+				for _, w := range fs {
+					if w = strings.Trim(w, "▲▼"); w != "" {
+						words = append(words, w)
+					}
+				}
+				rest = append(rest, strings.Join(words, " "))
 			default:
 				rest = append(rest, l)
 			}
@@ -245,7 +255,7 @@ func TestS10_3_View_NoKeyOpensAnAlertDetailOrNews(t *testing.T) {
 		t.Fatalf("given not established: rows %v, want %v:\n%s", beforeRows, tickers, d.text())
 	}
 
-	for _, keys := range [][]string{{"r"}, {"s"}, {"s"}, {"s"}, {deps.KeyDown}, {deps.KeyUp}, {"j"}, {"k"}, {"?", deps.KeyEsc}} {
+	for _, keys := range [][]string{{"r"}, {"s"}, {"s"}, {"s"}, {"g"}, {"g"}, {deps.KeyDown}, {deps.KeyUp}, {"j"}, {"k"}, {"?", deps.KeyEsc}} {
 		// When
 		for _, k := range keys {
 			v.send(k)
