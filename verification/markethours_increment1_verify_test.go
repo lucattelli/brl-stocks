@@ -115,12 +115,12 @@ func TestVerifyView_S5_14_ClosedDuringSettle(t *testing.T) {
 			s := v.snap()
 			r := v.done2()
 			crit(e, "S5.14", "the status line shows B3 as closed during the settle time", func(c *ck) {
-				if st := statusLine(s); !strings.HasPrefix(st, "B3 closed") {
+				if st := statusLine(s); !strings.HasPrefix(marketText(st), "B3 closed") {
 					c.failf("status line %q", st)
 				}
 				for _, x := range sts {
 					c.notef("status line %s", x)
-					if !strings.Contains(x, "\"B3 closed") {
+					if !strings.Contains(marketText(x), "\"B3 closed") {
 						c.failf("status line during the settle time: %s", x)
 					}
 				}

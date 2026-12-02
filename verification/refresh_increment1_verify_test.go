@@ -179,7 +179,7 @@ func TestVerifyView_S5_1_S4_4_S8_3_Heartbeat(t *testing.T) {
 	window := 100 * time.Second
 	recs, start, last := heartbeat(e, []string{"VALE3", "AAPL"}, window)
 	crit(e, "S5.1", "each B3 row is requested 9 to 11 times in ten refresh intervals (scaled)", func(c *ck) {
-		if st := statusLine(last); !strings.HasPrefix(st, "B3 open") {
+		if st := statusLine(last); !strings.HasPrefix(marketText(st), "B3 open") {
 			c.failf("set-up: want B3 open, status line %q", st)
 		}
 		wantCounts(c, recs, []string{"PETR4.SA", "VALE3.SA"}, start, window, 9, 11)
@@ -303,8 +303,9 @@ func TestVerifyView_S5_3_ClosedMarketNotRequested(t *testing.T) {
 			}
 		}
 	})
-	crit(e, "S5.5", "after a minute open, the status line reads `B3 open · US closed`", func(c *ck) {
-		if st := statusLine(s); !strings.HasPrefix(st, "B3 open · US closed") {
+	// Reworded by D127 (2026-12-01): a dot before each market's state.
+	crit(e, "S5.5", "after a minute open, the status line starts with `● B3 open · ○ US closed`", func(c *ck) {
+		if st := statusLine(s); !strings.HasPrefix(st, "● B3 open · ○ US closed") {
 			c.failf("status line %q", st)
 		} else {
 			c.notef("status line %q", st)
@@ -333,7 +334,7 @@ func TestVerifyView_S5_7_NextSessionStarts(t *testing.T) {
 	}
 	e.setSource3(state3{OpensAtUnix: map[string]int64{"b3": opens.Unix()}},
 		fmt.Sprintf("B3 session starts at %s", opens.UTC().Format(time.RFC3339)))
-	v := e.openRows(tickers, func(s screen) bool { return strings.HasPrefix(statusLine(s), "B3 closed") })
+	v := e.openRows(tickers, func(s screen) bool { return strings.HasPrefix(marketText(statusLine(s)), "B3 closed") })
 	before := v.snap()
 	v.hold(opens.Add(13*time.Second), 5*time.Second, func(i int, s screen) {
 		e.logf("SAMPLE %d at +%s  status line %q\n", i, s.at.Sub(v.start).Round(time.Second), statusLine(s))
@@ -343,7 +344,7 @@ func TestVerifyView_S5_7_NextSessionStarts(t *testing.T) {
 	r := v.quit([]byte("q"), "q")
 	e.wantExit(result{exit: r.exit}, 0)
 	crit(e, "S5.7", "B3 rows are requested within 10 s of the session's start, with no key", func(c *ck) {
-		if st := statusLine(before); !strings.HasPrefix(st, "B3 closed") {
+		if st := statusLine(before); !strings.HasPrefix(marketText(st), "B3 closed") {
 			c.failf("set-up: want B3 closed before the session, status line %q", st)
 		}
 		for _, sym := range []string{"PETR4.SA", "VALE3.SA", "ITUB4.SA"} {
@@ -362,7 +363,7 @@ func TestVerifyView_S5_7_NextSessionStarts(t *testing.T) {
 				c.failf("%s: first request %s after the session started, want within one interval (10 s)", sym, d.Round(time.Millisecond))
 			}
 		}
-		if st := statusLine(after); !strings.HasPrefix(st, "B3 open") {
+		if st := statusLine(after); !strings.HasPrefix(marketText(st), "B3 open") {
 			c.failf("after the session started the status line reads %q, want `B3 open ...`", st)
 		} else {
 			c.notef("status line before %q, after %q", statusLine(before), st)
@@ -400,7 +401,7 @@ func TestVerifyView_S5_8_RequestedAgainAfterClose(t *testing.T) {
 			r := vw.quit([]byte("q"), "q")
 			e.wantExit(result{exit: r.exit}, 0)
 			crit(e, "S5.8", "within B3's settle time each B3 row is requested again after one interval", func(c *ck) {
-				if st := statusLine(s); !strings.HasPrefix(st, "B3 closed") {
+				if st := statusLine(s); !strings.HasPrefix(marketText(st), "B3 closed") {
 					c.failf("set-up: want B3 shown closed, status line %q", st)
 				}
 				for _, sym := range []string{"PETR4.SA", "VALE3.SA", "ITUB4.SA"} {
