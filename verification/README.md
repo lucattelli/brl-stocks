@@ -569,7 +569,7 @@ checks and the 11 criteria pass.
 |---|---|---|
 | S2.9 | `TestVerifyView_S2_9_10_SummaryNarrow/S2_9` | Whole line `IBOV 158.432 +0,32%    S&P 500 6,812.40 -0.11%    USD/BRL 5,4321 +0,08%` (71), separator 4 spaces; without percents 50; with one percent at least 57. At 50, 53, 56 (resized) and 50, 56 (started there): `IBOV 158.432    S&P 500 6,812.40    USD/BRL 5,4321` |
 | S2.10 | `TestVerifyView_S2_9_10_SummaryNarrow/S2_10` | At 49 and 32: `IBOV 158.432    S&P 500 6,812.40`; at 31 and 12: `IBOV 158.432`; at 11: no summary line (the column header is the first line). Every entry whole, no percent, as many as fit with the 4-space separator, resized and started |
-| S9.6, S9.7 | `TestVerifyView_S9_6_7_ScrollByScreenLine/S9_6`, `/S9_7` | 25 tickers: PETR4, AAPL outside groups, `Brasil` (BBDC4), `Outros` (23); 120 x 15. The top line under the column header after `j`, down, `j`, down, `j`: `AAPL`, `Brasil`, `BBDC4`, `Outros`, `ABEV3`; then `k`, up, `k`, up, `k`: `Outros`, `BBDC4`, `Brasil`, `AAPL`, `PETR4` |
+| S9.6, S9.7 | `TestVerifyView_S9_6_7_ScrollByScreenLine/S9_6`, `/S9_7` | Interim behaviour until slice 9, which replaces this check with the cursor (D121): the keys scroll by one screen line (D93, D92), and since D127 the blank line above a group header is a screen line too. 25 tickers: PETR4, AAPL outside groups, `Brasil` (BBDC4), `Outros` (23); 120 x 15. The top screen line under the column header after `j`, down, `j`, down, `j`: `AAPL`, blank, `Brasil (1) ...`, `BBDC4`, blank; then `k`, up, `k`, up, `k`: `BBDC4`, `Brasil (1) ...`, blank, `AAPL`, `PETR4`. Before D127: `AAPL`, `Brasil`, `BBDC4`, `Outros`, `ABEV3` |
 | S9.11 | `TestVerifyView_S9_11_LeftRightDoNothing` | The same list scrolled by three `j`; right, left (as the terminal mode sends them), then both again as CSI and as SS3: the screen identical, each watched for 2 s. `j` afterwards still scrolls |
 | S12.6 | `TestVerifyView_S12_6_ConfigPathWithTilde/*` | No config; `XDG_CONFIG_HOME` unset (`~/.config/brl-stocks/config.toml`) and `~/xdg` (`~/xdg/brl-stocks/config.toml`); 120 and 200 columns; the home folder's real path nowhere on screen |
 | S12.7, S12.8 | `TestVerifyView_S12_7_8_SortLeftOutBeforeWarning/S12_7`, `/S12_8` | Whole status line 114 wide: `B3 open · US open · sort: file order · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`; without the sort 95. At 95, 96, 104, 113 (resized and started): `B3 open · US open · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`. Recorded: at 114 the whole line; at 94 the warning cut by one character (`...config.tom`, no ellipsis) |
@@ -937,11 +937,11 @@ name and ` (`; `otherLines` (refresh increment 4) does the same, so the
 header is no longer read as an error line; the set-up of
 `TestVerifyView_S9_11_LeftRightDoNothing` asks only that the list be scrolled.
 
-Left failing: `TestVerifyView_S9_6_7_ScrollByScreenLine`. S9.6 and S9.7 were
-reworded by D121 (the keys move a cursor `▸`; the list scrolls to keep it in
-sight); the build still scrolls by one screen line, and since D127 the blank
-lines above the headers are screen lines too (top line after j, down, j:
-`AAPL`, `Brasil`, `Brasil`). The cursor is not in this build.
+Also changed for D127: `TestVerifyView_S9_6_7_ScrollByScreenLine` (S9.6,
+S9.7). D121 rewords both for the cursor row, built in slice 9, which replaces
+this check; until then the keys scroll by one screen line (D93, D92), and the
+blank line above a group header is a screen line like any other. The check
+now expects the blank lines in the sequence (row of increment 6 above).
 
 Not verified from outside, for these: the look on the user's own terminal.
 Hand check: in the view of the hand check above (its config has a group),
