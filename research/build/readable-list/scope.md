@@ -34,6 +34,10 @@ Notes for the briefs:
 - **Styling in a frame** is read as the design's boundary section states it ("Styling", D134): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
 - **Widths** are measured from a frame at a wide terminal and then narrowed, never computed from the implementation.
 
+## Change during the build
+
+Increments 3 and 4 landed in one pull request (2026-12-02). Increment 3 made the status line longer; under D95 alone the sort was then dropped on screens where increment 4's order keeps it, so increment 3 on its own left three old verification checks failing. Increment 4's tests were still written on top of increment 3's build, before increment 4's build.
+
 ## Waiting
 
 Nothing. Q127–Q131, asked with the plan, are answered: D133–D137.
