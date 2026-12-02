@@ -1248,3 +1248,42 @@ Not verified from outside, for these: how the box-drawing characters look in
 the user's own font. Hand check: in the view of the hand check above, the bar
 stands between the low and the high in every row, `●` near the price; narrow
 the window until the bar goes while the low and high stay.
+
+## Columns and width, slice 8 increment 3: the sparkline's colour and the stale mark (`columns_increment3_verify_test.go`)
+
+The criteria S10.5 to S10.7, S10.26, S16.6 and S16.22 through the real build.
+Each row's previous close and series are set at the stand-in; colours are read
+from the emulator's cells, character by character. Run of 2026-12-02: this
+file about 11 s; 2 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyColumns3 -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S10.5 | `TestVerifyColumns3_SparklineColour/S10_5` | Previous close 10, prices 11 to 30: 20 characters, all palette 2 |
+| S10.6 | `.../S10_6` | Previous close 40, prices 11 to 30: all palette 1 |
+| S10.7 | `.../S10_7` | Previous close 10, prices 9, 10, 11: `▁▅█` red, none, green |
+| S10.26 | `.../S10_26` | Previous close 10, prices 9, 9, 11, 11: `▁▁██` red, red, green, green |
+| S16.6 | `TestVerifyColumns3_StaleMark/S16_6` | Interval 10 s, 503 after the first fetch: `!10s` in palette 3, PETR4 and AAPL |
+| S16.22 | `.../S16_22` | The mark plain (not dim); the quote time before it stays dim |
+
+Outside the criteria: a series crossing the previous close (9, 11, 9, 11, 10,
+12, 8, 10.01, 9.99 against 10) is coloured price by price (red, green, red,
+green, none, green, red, green, red); a flat series at the previous close is
+all `▄` with no colour; at the narrowest width with a 10-character sparkline
+the sampled characters keep the rule (all green above, all red below); a stale
+row keeps its sparkline and its colours; with `NO_COLOR` no sparkline
+character has a colour.
+
+Changed in the earlier checks for D117: `TestVerifyView_S10_SparklineShapes`
+`/S10_5` and `/S10_7` now want each character's own colour. PETR4's made-up
+series starts at its previous close, so its first character has no colour and
+the rest are green; VALE3's prices (61) lie below its previous close (61.07),
+so all ten are red although its day change shows as zero (before: the whole
+sparkline in the day change's colour, none for VALE3).
+
+Not verified from outside, for these: the colours in the user's own palette.
+Hand check: in the view of the hand check above, a row whose day crossed the
+previous close shows red and green characters in one sparkline.
