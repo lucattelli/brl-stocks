@@ -76,7 +76,14 @@ type Model struct {
 	// unwritable: the cache folder could not be written at the last cycle
 	unwritable bool
 	sort       render.Sort
-	noGroups   bool        // g turned groups off; on again at the next start (D122, D130)
+	noGroups   bool // g turned groups off; on again at the next start (D122, D130)
+	// answered holds the rows the source has answered in this run: only a
+	// later answer that changes the price flashes it (D127, D131).
+	answered map[market.Instrument]bool
+	// flash holds the rows whose price is in reverse video, each with the
+	// number of the wait that ends it (D127).
+	flash      map[market.Instrument]int
+	flashWait  int
 	top        int         // the first line of the list on screen
 	help       bool        // the list of keys is shown
 	busy       bool        // a cycle is running
@@ -260,19 +267,74 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.busy = true
 		return m, tea.Batch(next, m.cycle(false))
+	case flashEnd:
+		flash := map[market.Instrument]int{}
+		for in, n := range m.flash {
+			if n != msg.wait {
+				flash[in] = n
+			}
+		}
+		m.flash = flash
 	case cycleDone:
 		m.busy = false
+		before := m.snap
 		m.snap = m.prune(merge(m.snap, msg.res.Snap))
 		m.health = msg.res.Health
+		end := m.flashChanged(before)
 		if w := msg.res.Warn; w != nil && !errors.Is(w, cache.ErrBusy) {
 			m.unwritable = true
 		}
 		if m.force {
 			m.force, m.busy = false, true
-			return m, m.cycle(true)
+			return m, tea.Batch(end, m.cycle(true))
 		}
+		return m, end
 	}
 	return m, nil
+}
+
+// flashEnd ends the price flash of the rows that carry its wait.
+type flashEnd struct{ wait int }
+
+// FlashTime is how long a changed price stays in reverse video (D127).
+const FlashTime = 2 * time.Second
+
+// flashChanged starts the price flash of each row whose last price, as
+// shown, a refresh just changed, and returns the wait that ends it. A row's
+// first answer in this run does not flash, over a cached price neither;
+// summary entries never do (D127, D130, D131). Without the view's own waits
+// (no clock in a test) there is no flash (design, "The price flash").
+func (m *Model) flashChanged(before market.Snapshot) tea.Cmd {
+	answered := map[market.Instrument]bool{}
+	for in := range m.answered {
+		answered[in] = true
+	}
+	var changed []market.Instrument
+	for _, in := range m.o.Cfg.Rows() {
+		old, now := before[in], m.snap[in]
+		if now.Quote == nil || !now.FetchedAt.After(old.FetchedAt) {
+			continue // no new answer for this row
+		}
+		if answered[in] && old.Quote != nil && render.PriceShown(in, old.Quote) != render.PriceShown(in, now.Quote) {
+			changed = append(changed, in)
+		}
+		answered[in] = true
+	}
+	m.answered = answered
+	if len(changed) == 0 || m.o.Tick == nil {
+		return nil
+	}
+	m.flashWait++
+	wait := m.flashWait
+	flash := map[market.Instrument]int{}
+	for in, n := range m.flash {
+		flash[in] = n
+	}
+	for _, in := range changed {
+		flash[in] = wait
+	}
+	m.flash = flash
+	return m.o.Tick(FlashTime, func(time.Time) tea.Msg { return flashEnd{wait} })
 }
 
 // cycle is one refresh through the shared path (D53). The view may fetch
@@ -338,7 +400,19 @@ var helpText = []string{
 
 func (m Model) render() render.View {
 	return render.View{Cfg: m.o.Cfg, Snap: m.snap, Health: m.health, Now: m.o.Now(), Sparkline: true,
-		Colour: m.o.Colour, Emphasis: true, Sort: m.sort, NoGroups: m.noGroups, Width: m.width}
+		Colour: m.o.Colour, Emphasis: true, Sort: m.sort, NoGroups: m.noGroups, Flash: m.flashing(), Width: m.width}
+}
+
+// flashing is the set of rows whose price flashes now.
+func (m Model) flashing() map[market.Instrument]bool {
+	if len(m.flash) == 0 {
+		return nil
+	}
+	out := map[market.Instrument]bool{}
+	for in := range m.flash {
+		out[in] = true
+	}
+	return out
 }
 
 // layout splits the screen: the fixed lines at the top (summary line and
