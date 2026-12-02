@@ -140,7 +140,7 @@ func shownSign(change float64, decimals int) int {
 // number of rows, the rows up and the rows down, by the day change as shown;
 // a change shown as zero, a not-found row and a row with no data count in
 // the number only (7.3, D127, D130). In the view the name is bold and the
-// two counts are green and red (D136).
+// two counts are green and red, a count of zero uncoloured (D136).
 func (v View) groupHeader(name string, rows []market.Instrument) string {
 	up, down := 0, 0
 	for _, in := range rows {
@@ -153,8 +153,15 @@ func (v View) groupHeader(name string, rows []market.Instrument) string {
 			}
 		}
 	}
-	return fmt.Sprintf("%s (%d) · %s %s", v.styled(bold, name), len(rows),
-		v.styled(green, fmt.Sprintf("%d▲", up)), v.styled(red, fmt.Sprintf("%d▼", down)))
+	// A count of zero has no colour, as a change shown as zero has none (D50).
+	count := func(n int, mark, colour string) string {
+		s := fmt.Sprintf("%d%s", n, mark)
+		if n == 0 {
+			return s
+		}
+		return v.styled(colour, s)
+	}
+	return fmt.Sprintf("%s (%d) · %s %s", v.styled(bold, name), len(rows), count(up, "▲", green), count(down, "▼", red))
 }
 
 // paint colours s by the sign of a day change as it is shown with the given
