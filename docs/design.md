@@ -195,6 +195,15 @@ The protocol is modelled in `models/refresh.qnt` (Quint). Its six properties: a 
   - **Files.** Every file the test writes while it uses a clock, the first config included, gets its modification time set by the test to the clock's `Now` (`os.Chtimes`, which follows a symbolic link to its target, as the view's `os.Stat` does). Two saves are a clock step apart. "The file is newer than a row's last attempt" is then decided on one clock, and newer means strictly later; outside tests both are wall-clock times.
   - **Why a clock the driver moves:** with the test's own timer, a test that fires two waits cannot tell the idle frame after the first from the one after both, because nothing tells the driver that a fired wait is about to wake. With the clock moved by the driver, firing a wait and letting it settle are one step of its loop.
   - **Verification covers** real time: the heartbeat against the wall clock, a machine that sleeps and wakes, and QR4, QR5, QR6, QR8 and QR11 with the view open.
+- **Styling (2026-12-01, for the view's review, slices 6 to 9; approved as D134).** From D116–D131 the view draws text bold, dim, in reverse video and in yellow, besides green and red. A frame's lines may hold these SGR codes and no others: `1` (bold), `2` (dim), `7` (reverse video), `31` (red), `32` (green), `33` (yellow) and `0` (reset). A sequence is `ESC[` + one or more of them joined by `;` + `m`. Nothing but `0` turns a styling off; `0` always stands alone, written `ESC[0m`, and `ESC[m` never appears. A colour changes only after a `0`, so a cell never carries two of 31, 32 and 33.
+  - **Reading a cell.** A cell's styling is the set of codes met on its line since the line's start or its last `0`. Styling never crosses a line: every line that sets a code ends reset, so a test reads each line on its own, and the order of codes inside a sequence means nothing. To find a cell, a test takes the codes out of the line, finds the text it wants there (`PETR4`, `R$`, `!12m`, `9▲`), and reads the styling at those cell indexes; every character of a frame is one cell. Styling is defined for cells that hold something other than a space; what padding carries is not, and a test does not read it. "No colour" is none of 31, 32, 33; "not dim" is no 2; and so on.
+  - **`NO_COLOR`**, read through `deps.LookupEnv` only, still means a frame with no SGR code at all (D116).
+  - **Deterministic.** Styling depends on the view's state and on `NO_COLOR`, never on `TERM` or on what the library detects about the terminal: with a `Terminal`, colour and styling are on.
+  - **The price flash** (D127) is one wait of 2 seconds on the view's clock, made when the refresh's result is handled. It is one of the view's own waits: it does not make a frame not idle, and an `Elapse` that reaches its end fires it, so the idle frame after `Elapse` of 2 seconds shows the price without reverse video, and the one after 1,999 milliseconds still shows it. The flash needs a `Clock`: without one the view has no waits of its own (as in slice 2) and shows no flash, so the tests written without a clock are unchanged. To make a refresh that changes a price, a test opens the view, sends `Elapse` of at least 5 seconds (a row attempted less than 5 seconds ago is skipped, spec 6.3), changes what the stand-in source answers, and presses `r` or sends `Elapse` of one refresh interval; the stand-in's count of requests tells a redraw by a new refresh from the end of a flash. No heartbeat inside the 2 seconds starts a refresh, since the interval is at least 10 seconds.
+  - **Widths.** A layout, or the status line, fits when its widest line, counted in a frame's cells, is at most `Width`, with no spare cell. A test finds the widths of a criterion's Given from frames alone: it takes the widest line at a very wide terminal, resizes to one cell less, measures the layout it then gets, and so on down. The rows it measures carry a full series and a quote, because a frame's lines are not padded.
+  - **`print`** is unchanged: on a terminal its output holds only 31, 32 and 0, and the tests of S13.28 and S13.29 read `Stdout` with `IsTTY` true.
+  - **Verification covers** the real renderer: that the library writes these attributes and no others to a real terminal, read back per cell through the pseudo-terminal and the terminal emulator of D86; and how the styling looks is a hand check.
+  - **Rejected:** a second, parsed form of the frame (cells with attributes), which would double the boundary's types for what a short helper in the tests does with the codes.
 - **`IsTTY`** is ignored with a `Terminal`: the view is always on a terminal. Without a `Terminal`, `IsTTY` false means the process has no terminal for the view (its output is redirected, or there is none): `Run` writes the one line of D94 to `Stderr` and returns 2 without opening anything. A test of S18.5 and S18.6 leaves `Terminal` nil and `IsTTY` false. (Added 2026-11-25 for D94, in slice 2's review PR, by D90.)
 - **Serves:** slice 2's acceptance tests through the same entry point as `print` (S1, S2, S4, S9, S16 in the view, QR11); a test writer needs no knowledge of the library.
 - **Rejected:** tests on the model's messages (the consequence written under D58), which couple the tests to the library's types; tests on the raw output through a pseudo-terminal, which needs a terminal emulator in every test and is what verification does (D86).
@@ -215,13 +224,20 @@ type Input struct {
 }
 type Frame struct {
     Width, Height int
-    Lines  []string            // exactly Height lines; colour as SGR codes, nothing else
+    Lines  []string            // exactly Height lines; styling as SGR codes (0, 1, 2, 7, 31, 32, 33), nothing else
     Now    time.Time           // the view's clock when drawn (slice 3, proposed)
     Inputs int                 // inputs handled so far
     Idle   bool                // nothing is running except the view's own waits
 }
 // Clock (slice 3, proposed): NewClock(start), Now(), After(d); Step is the driver's.
 ```
+
+### Twenty prices kept per row (D134)
+
+- **Chosen:** a row's quote keeps up to 20 prices of its regular session where C14 kept 10, sampled as D104 samples them. The sparkline is 20 characters wide when the terminal has room (D125), and a stale or cached row keeps the sparkline of its last successful fetch (D106, S10.19), so the 20 prices have to be in what is kept between runs.
+- **The cache's format does not change:** the series is a list, and a file written with 10 prices is read as it is; such a row shows 10 characters until its next fetch, like any series shorter than the sparkline (D104). On a terminal with room for 10 characters only, the sparkline is drawn from the kept prices by sampling them again as D104 does.
+- **Cost:** about ten more numbers per row in the cache file; QR8 and S15.3 measure the cache against its size with full sparklines and hold as worded (D108).
+- **Rejected:** keeping 10 and stretching them over 20 characters (the wider sparkline would show nothing more); keeping the whole day's series (QR8).
 
 ### Platforms (D59)
 
