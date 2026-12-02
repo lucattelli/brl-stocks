@@ -379,9 +379,13 @@ func TestVerifyView_S9_11_LeftRightDoNothing(t *testing.T) {
 	r := v.quit([]byte("q"), "q")
 	e.logf("OBSERVED   after the arrows, j moved the top line to %q (want %q)\n", topLine(after), lines[4])
 	crit(e, "S9.11", "on a scrolled list, left and right arrows change nothing", func(c *ck) {
-		if topLine(s0) != lines[3] {
-			c.failf("set-up: the list is not scrolled by three lines: top %q", topLine(s0))
+		// Set-up: the list is scrolled. Since D127 a blank line stands above each
+		// group header and is a screen line of its own, so three presses no longer
+		// bring lines[3] to the top; any top line other than the first row will do.
+		if topLine(s0) == lines[0] || topLine(s0) == "" {
+			c.failf("set-up: the list is not scrolled: top %q", topLine(s0))
 		}
+		c.notef("set-up: top line after three presses %q", topLine(s0))
 		for _, x := range rs {
 			if x.changed || x.s.trimmed() != s0.trimmed() {
 				c.failf("after %s the screen changed:\n%s", x.key, framed(x.s))

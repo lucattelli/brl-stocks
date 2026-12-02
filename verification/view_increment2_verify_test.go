@@ -177,14 +177,18 @@ func TestVerifyView_S4_1_3_S9_1_GroupsAndOrder(t *testing.T) {
 			}
 			return -1
 		}
-		header := func(name string) int { return idx(func(l string) bool { return l == name }) }
+		// Since D127 a header carries a digest after the name (`Brasil (2) · 0▲ 1▼`):
+		// the header is the line that is the name or starts with the name and " (".
+		header := func(name string) int {
+			return idx(func(l string) bool { return l == name || strings.HasPrefix(l, name+" (") })
+		}
 		rowAt := func(tk string) int {
 			return idx(func(l string) bool { f := strings.Fields(l); return len(f) > 0 && f[0] == tk })
 		}
 		crit(e, "S4.1", "group names Brasil then US, each a header above its rows, in file order", func(c *ck) {
 			hb, hu := header("Brasil"), header("US")
 			if hb < 0 || hu < 0 {
-				c.failf("want the lines `Brasil` and `US` on their own, got body %q", body)
+				c.failf("want header lines starting with `Brasil` and `US`, got body %q", body)
 				return
 			}
 			if hb >= hu {
