@@ -65,7 +65,7 @@ type Frame struct {
 	// codes are 0 (reset), 1 (bold), 2 (dim), 7 (reverse video), 31 (red),
 	// 32 (green) and 33 (yellow), one or more to a sequence, joined by ";";
 	// none at all when NO_COLOR is set (design: the view's test boundary,
-	// "Styling", proposed).
+	// "Styling").
 	Lines []string
 	// Now is the view's clock when the frame was drawn.
 	Now    time.Time

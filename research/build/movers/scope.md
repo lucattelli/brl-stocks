@@ -1,6 +1,6 @@
 # Scope: movers (slice 7; slice B of the view's review)
 
-Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scopes of slices 1 to 5. The review of the view (D114–D131) added 101 criteria and reworded 16; D114 splits them into four slices, A to D, built in that order as one stack. This is slice B. The four scopes, the boundary change and the design change are planned together and share one first pull request (Q127).
+Written 2026-12-01 from the spec as approved in D132 (297 criteria; 299 with S16.29 and S1.38, added for D136 and D137) and the scopes of slices 1 to 5. The review of the view (D114–D131) added 101 criteria and reworded 16; D114 splits them into four slices, A to D, built in that order as one stack. This is slice B. The four scopes, the boundary change and the design change are planned together and share one first pull request (D133).
 
 ## Surfaces
 
@@ -8,7 +8,7 @@ Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scop
 
 ## The criteria
 
-23 criteria, in 2 increments. Every criterion that D114–D131 added or reworded is in exactly one of the four slices; the split was checked by a script against the spec's diff (115 criteria touched, 117 with S10.4–S10.8 counted singly: none in two slices, none in none).
+24 criteria, in 2 increments. Every criterion that D114–D131 added or reworded is in exactly one of the four slices; the split was checked by a script against the spec's diff (115 criteria touched, 117 with S10.4–S10.8 counted singly: none in two slices, none in none).
 
 - Items 3, 4 and 14 of the review (D114): D122, D123, D127 f and h, with D130 (P64, P65, P66) and D131 (P68).
 - S9.8 is reworded for `g`; its words "the cursor keys" name the up and down keys, which scroll until slice D.
@@ -19,25 +19,25 @@ Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scop
 - S9.8's test checks the keys listed, not the wording of the up and down keys' action, which changes in slice D.
 - S16.3 (no styling with `NO_COLOR`) is slice A's; increment 2's tests show it again with a row over the threshold and a flashing price.
 
-A reworded criterion was built by an earlier slice in its old wording and stays counted there in the log's Build status; it is listed here as reworded and its old test is replaced by this slice's test writer (Q129).
+A reworded criterion was built by an earlier slice in its old wording and stays counted there in the log's Build status; it is listed here as reworded and its old test is replaced by this slice's test writer (D135).
 
 ## Increments
 
 | # | Increment | Criteria | Needs |
 |---|---|---|---|
 | 1 | **Groups off, and the mark on the sorted column.** The view with two groups and the keys `g` and `s`; a second run for S9.43 | S9.8, S9.12–S9.17, S9.28, S9.34, S9.40–S9.43 (13; reworded: S9.8) | Slice A (the status line's order, the group headers that `g` hides) |
-| 2 | **The size of the day change, and the price flash.** The view on a terminal with day changes around the two thresholds; refreshes a clock step apart for the flash; `print` on a terminal for S13.28 | S16.7–S16.9, S16.27, S13.28, S1.26–S1.28, S1.37, S2.11 (10) | Slice A's increment 2 (bold and dim in frames); the boundary change (reverse video); the view's clock, as in slice 3 |
+| 2 | **The size of the day change, and the price flash.** The view on a terminal with day changes around the two thresholds; refreshes a clock step apart for the flash; `print` on a terminal for S13.28 | S16.7–S16.9, S16.27, S13.28, S1.26–S1.28, S1.37, S1.38, S2.11 (11) | Slice A's increment 2 (bold and dim in frames); the boundary change (reverse video); the view's clock, as in slice 3 |
 
 Notes for the briefs:
 - **Old tests.** A decided change makes some acceptance tests and verification checks of slices 1 to 5 wrong (a frame's exact line, a column's place, `B3 open · US closed` in the view, scrolling by a line, the sparkline's colour). The test writer of the increment that makes the change rewrites or removes each one and lists it in its report with the decision that changed it; the builder still edits no test. `create-verification` does the same for its checks (D89).
 - **QR1.** The increment's tests run with 20 tickers as well.
 - **Tests that pass before the build.** Many of these criteria say that something is absent or unchanged (no flash at start, no row range when the list fits, nothing dimmed with both markets closed, no styling in `print`) and pass at once: each needs a shown failure of its own, as `write-tests` requires.
-- **Styling in a frame** is read as the design's boundary section states it ("Styling", proposed 2026-12-01): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
+- **Styling in a frame** is read as the design's boundary section states it ("Styling", D134): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
 - **Widths** are measured from a frame at a wide terminal and then narrowed, never computed from the implementation.
 
 ## Waiting
 
-Nothing in this slice waits on an open question about behaviour. Q127–Q129 (how the plan lands, the 20 kept prices, how reworded criteria are counted) are asked in the first pull request; work goes on above them on the recommended answers.
+Nothing. Q127–Q131, asked with the plan, are answered: D133–D137.
 
 ## Not by an acceptance test
 
@@ -49,7 +49,7 @@ Nothing in this slice waits on an open question about behaviour. Q127–Q129 (ho
 
 ## Test boundary
 
-Changed once for the four slices: frames may carry bold, dim, reverse video and yellow besides green and red (design: the view's test boundary, "Styling", proposed 2026-12-01, pending approval). No new type, no new library: the frames already carry SGR codes, and the 2 seconds of the flash are a wait on the view's clock, moved by `Elapse` as in slice 3.
+Changed once for the four slices: frames may carry bold, dim, reverse video and yellow besides green and red (design: the view's test boundary, "Styling", D134). No new type, no new library: the frames already carry SGR codes, and the 2 seconds of the flash are a wait on the view's clock, moved by `Elapse` as in slice 3.
 
 ## Scope check
 

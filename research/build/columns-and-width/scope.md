@@ -1,6 +1,6 @@
 # Scope: columns and width (slice 8; slice C of the view's review)
 
-Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scopes of slices 1 to 5. The review of the view (D114–D131) added 101 criteria and reworded 16; D114 splits them into four slices, A to D, built in that order as one stack. This is slice C. The four scopes, the boundary change and the design change are planned together and share one first pull request (Q127).
+Written 2026-12-01 from the spec as approved in D132 (297 criteria; 299 with S16.29 and S1.38, added for D136 and D137) and the scopes of slices 1 to 5. The review of the view (D114–D131) added 101 criteria and reworded 16; D114 splits them into four slices, A to D, built in that order as one stack. This is slice C. The four scopes, the boundary change and the design change are planned together and share one first pull request (D133).
 
 ## Surfaces
 
@@ -12,12 +12,12 @@ Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scop
 
 - Items 5 to 9 of the review (D114): D117, D118, D119, D124, D125, D126, with D130 (P61) and D131 (P67).
 - The range bar reaches `print` (D115): S1.22–S1.25, S1.35 and S1.36 are tagged for both, S13.26 is `print`'s own.
-- **Design change (proposed):** a row keeps up to 20 prices of its series where C14 kept 10 (D125, S10.19, S10.24). It changes what the cache holds; QR8 and S15.3 measure against the size with full sparklines and are not reworded. Pending the user's approval in this PR (Q128).
+- **Design change (proposed):** a row keeps up to 20 prices of its series where C14 kept 10 (D125, S10.19, S10.24). It changes what the cache holds; QR8 and S15.3 measure against the size with full sparklines and are not reworded. Approved as D134.
 - S1.6 (the four columns that always remain) is slice 2's and still holds; it is shown again in increments 1 and 2. The old tests of S10.8 and S10.21 (the sparkline dropped first) are replaced in increment 1.
 - The drop order is built before the bar, so that no increment leaves the bar on a narrow screen without a rule; S1.18 and S1.19 come with the bar.
 - S10.11–S10.14 and S10.23 (short series) still hold at full width, where the sparkline has room for 20: fewer than 20 prices take one character each.
 
-A reworded criterion was built by an earlier slice in its old wording and stays counted there in the log's Build status; it is listed here as reworded and its old test is replaced by this slice's test writer (Q129).
+A reworded criterion was built by an earlier slice in its old wording and stays counted there in the log's Build status; it is listed here as reworded and its old test is replaced by this slice's test writer (D135).
 
 ## Increments
 
@@ -31,12 +31,12 @@ Notes for the briefs:
 - **Old tests.** A decided change makes some acceptance tests and verification checks of slices 1 to 5 wrong (a frame's exact line, a column's place, `B3 open · US closed` in the view, scrolling by a line, the sparkline's colour). The test writer of the increment that makes the change rewrites or removes each one and lists it in its report with the decision that changed it; the builder still edits no test. `create-verification` does the same for its checks (D89).
 - **QR1.** The increment's tests run with 20 tickers as well.
 - **Tests that pass before the build.** Many of these criteria say that something is absent or unchanged (no flash at start, no row range when the list fits, nothing dimmed with both markets closed, no styling in `print`) and pass at once: each needs a shown failure of its own, as `write-tests` requires.
-- **Styling in a frame** is read as the design's boundary section states it ("Styling", proposed 2026-12-01): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
+- **Styling in a frame** is read as the design's boundary section states it ("Styling", D134): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
 - **Widths** are measured from a frame at a wide terminal and then narrowed, never computed from the implementation.
 
 ## Waiting
 
-Nothing in this slice waits on an open question about behaviour. Q127–Q129 (how the plan lands, the 20 kept prices, how reworded criteria are counted) are asked in the first pull request; work goes on above them on the recommended answers.
+Nothing. Q127–Q131, asked with the plan, are answered: D133–D137.
 
 ## Not by an acceptance test
 
@@ -48,7 +48,7 @@ Nothing in this slice waits on an open question about behaviour. Q127–Q129 (ho
 
 ## Test boundary
 
-Changed once for the four slices: frames may carry bold, dim, reverse video and yellow besides green and red (design: the view's test boundary, "Styling", proposed 2026-12-01, pending approval). No new type, no new library: the frames already carry SGR codes, and the 2 seconds of the flash are a wait on the view's clock, moved by `Elapse` as in slice 3.
+Changed once for the four slices: frames may carry bold, dim, reverse video and yellow besides green and red (design: the view's test boundary, "Styling", D134). No new type, no new library: the frames already carry SGR codes, and the 2 seconds of the flash are a wait on the view's clock, moved by `Elapse` as in slice 3.
 
 ## Scope check
 

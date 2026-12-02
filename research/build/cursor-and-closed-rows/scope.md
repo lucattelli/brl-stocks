@@ -1,6 +1,6 @@
 # Scope: the cursor row and closed rows (slice 9; slice D of the view's review)
 
-Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scopes of slices 1 to 5. The review of the view (D114–D131) added 101 criteria and reworded 16; D114 splits them into four slices, A to D, built in that order as one stack. This is slice D. The four scopes, the boundary change and the design change are planned together and share one first pull request (Q127).
+Written 2026-12-01 from the spec as approved in D132 (297 criteria; 299 with S16.29 and S1.38, added for D136 and D137) and the scopes of slices 1 to 5. The review of the view (D114–D131) added 101 criteria and reworded 16; D114 splits them into four slices, A to D, built in that order as one stack. This is slice D. The four scopes, the boundary change and the design change are planned together and share one first pull request (D133).
 
 ## Surfaces
 
@@ -16,7 +16,7 @@ Written 2026-12-01 from the spec as approved in D132 (297 criteria) and the scop
 - **Breaks old tests,** named because they are easy to miss: S9.11 (its "list scrolled" setup is one down key, which now moves the cursor); S10.3 (it reads each row's first field, now `▸` on the cursor row); S9.8 (the action of the up and down keys). The margin moves every width that slice C's criteria measure by two cells: they hold because they are measured from frames, and their tests are run again here.
 - S16.3 is shown again with the cursor row's bold ticker (increment 1) and a dimmed row (increment 4).
 
-A reworded criterion was built by an earlier slice in its old wording and stays counted there in the log's Build status; it is listed here as reworded and its old test is replaced by this slice's test writer (Q129).
+A reworded criterion was built by an earlier slice in its old wording and stays counted there in the log's Build status; it is listed here as reworded and its old test is replaced by this slice's test writer (D135).
 
 ## Increments
 
@@ -31,12 +31,12 @@ Notes for the briefs:
 - **Old tests.** A decided change makes some acceptance tests and verification checks of slices 1 to 5 wrong (a frame's exact line, a column's place, `B3 open · US closed` in the view, scrolling by a line, the sparkline's colour). The test writer of the increment that makes the change rewrites or removes each one and lists it in its report with the decision that changed it; the builder still edits no test. `create-verification` does the same for its checks (D89).
 - **QR1.** The increment's tests run with 20 tickers as well.
 - **Tests that pass before the build.** Many of these criteria say that something is absent or unchanged (no flash at start, no row range when the list fits, nothing dimmed with both markets closed, no styling in `print`) and pass at once: each needs a shown failure of its own, as `write-tests` requires.
-- **Styling in a frame** is read as the design's boundary section states it ("Styling", proposed 2026-12-01): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
+- **Styling in a frame** is read as the design's boundary section states it ("Styling", D134): a test works out each cell's colour, bold, dim and reverse from the SGR codes before it.
 - **Widths** are measured from a frame at a wide terminal and then narrowed, never computed from the implementation.
 
 ## Waiting
 
-Nothing in this slice waits on an open question about behaviour. Q127–Q129 (how the plan lands, the 20 kept prices, how reworded criteria are counted) are asked in the first pull request; work goes on above them on the recommended answers.
+Nothing. Q127–Q131, asked with the plan, are answered: D133–D137.
 
 ## Not by an acceptance test
 
@@ -48,7 +48,7 @@ Nothing in this slice waits on an open question about behaviour. Q127–Q129 (ho
 
 ## Test boundary
 
-Changed once for the four slices: frames may carry bold, dim, reverse video and yellow besides green and red (design: the view's test boundary, "Styling", proposed 2026-12-01, pending approval). No new type, no new library: the frames already carry SGR codes, and the 2 seconds of the flash are a wait on the view's clock, moved by `Elapse` as in slice 3.
+Changed once for the four slices: frames may carry bold, dim, reverse video and yellow besides green and red (design: the view's test boundary, "Styling", D134). No new type, no new library: the frames already carry SGR codes, and the 2 seconds of the flash are a wait on the view's clock, moved by `Elapse` as in slice 3.
 
 ## Scope check
 
