@@ -37,7 +37,13 @@ func otherLines(s screen, known []string, groups []string) []string {
 	var out []string
 	for _, l := range viewBody(s) {
 		f := strings.Fields(l)
-		if len(f) == 0 || g[strings.TrimSpace(l)] || (k[f[0]] && len(f) > 1) {
+		// A group header is the name alone or, since D127, the name and its
+		// digest (`Brasil (2) · 0▲ 1▼`).
+		isHdr := g[strings.TrimSpace(l)]
+		for x := range g {
+			isHdr = isHdr || strings.HasPrefix(strings.TrimSpace(l), x+" (")
+		}
+		if len(f) == 0 || isHdr || (k[f[0]] && len(f) > 1) {
 			continue
 		}
 		out = append(out, l)

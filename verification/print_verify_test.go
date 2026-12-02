@@ -797,7 +797,9 @@ func TestVerifyS13_07_PipedNoColour(t *testing.T) {
 }
 
 // S13.8 Given a config with groups, when `brl-stocks print` is run, then each
-// group's name is on a line of its own above its rows.
+// group's header is on a line of its own above its rows and starts with the
+// group's name. Reworded by D127 (2026-12-01): the header carries a digest after
+// the name (`Brasil (2) · 0▲ 1▼`); before, the line was the name alone.
 func TestVerifyS13_08_GroupNamesOnOwnLines(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, "S13.8", baseConfig)
@@ -806,8 +808,8 @@ func TestVerifyS13_08_GroupNamesOnOwnLines(t *testing.T) {
 	idx := map[string]int{}
 	for i, l := range lines(r.stdout) {
 		if f := strings.Fields(l); len(f) > 0 {
-			if strings.TrimSpace(l) == "Brasil" || strings.TrimSpace(l) == "US" {
-				idx["group:"+strings.TrimSpace(l)] = i
+			if g := groupOfHeader(l, "Brasil", "US"); g != "" {
+				idx["group:"+g] = i
 			} else if _, seen := idx[f[0]]; !seen {
 				idx[f[0]] = i
 			}
@@ -825,6 +827,18 @@ func TestVerifyS13_08_GroupNamesOnOwnLines(t *testing.T) {
 	if !(p < a && a < gb && gb+1 == v && v < it && it < gu && gu+1 == m) {
 		e.failf("order of lines: PETR4=%d AAPL=%d Brasil=%d VALE3=%d ITUB4=%d US=%d MSFT=%d; want PETR4, AAPL, `Brasil`, VALE3, ITUB4, `US`, MSFT", p, a, gb, v, it, gu, m)
 	}
+}
+
+// groupOfHeader returns the group whose header the line is: the name alone, or
+// the name followed by " (" (D127), or "".
+func groupOfHeader(l string, names ...string) string {
+	t := strings.TrimSpace(l)
+	for _, n := range names {
+		if t == n || strings.HasPrefix(t, n+" (") {
+			return n
+		}
+	}
+	return ""
 }
 
 // S13.9 Given a source that does not answer, when `brl-stocks print` is run,

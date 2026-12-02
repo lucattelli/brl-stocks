@@ -529,33 +529,8 @@ func isRowLine(line string, tickers ...string) bool {
 	return false
 }
 
-// S4.1 [view, print] Given a config with the groups "Brasil" and "US" in that
-// order, when the view is drawn, then each name appears as a header above its
-// rows, in that order. (D16, D50)
-// On print: `brl-stocks print` is run, and the table shows the result.
-func TestS4_1_GroupHeadersInFileOrder(t *testing.T) {
-	// Given
-	w := newWorld(t, bothOpen, `[[group]]
-name = "Brasil"
-tickers = ["PETR4", "VALE3"]
-
-[[group]]
-name = "US"
-tickers = ["AAPL", "MSFT"]
-`)
-	loadQuotes(w.src, w.now, true)
-
-	// When
-	r := w.runOK("print")
-
-	// Then
-	brasil, us := lineIndex(t, r.stdout, "Brasil"), lineIndex(t, r.stdout, "US")
-	petr, vale := rowIndex(t, r.stdout, "PETR4"), rowIndex(t, r.stdout, "VALE3")
-	appl, micr := rowIndex(t, r.stdout, "AAPL"), rowIndex(t, r.stdout, "MSFT")
-	if !(brasil < petr && brasil < vale && petr < us && vale < us && us < appl && us < micr) {
-		t.Errorf("headers are not Brasil above its rows, then US above its rows:\n%s", r.stdout)
-	}
-}
+// S4.1 was reworded on 2026-12-01 (D127): its test is now in
+// readable_increment1_acceptance_test.go.
 
 // S4.2 [view, print] Given a config with no group, when the view is drawn, then
 // no group header appears. (D16, D50)
@@ -601,7 +576,8 @@ tickers = ["PETR4"]
 
 	// Then: first
 	appl, micr := rowIndex(t, r.stdout, "AAPL"), rowIndex(t, r.stdout, "MSFT")
-	brasil, petr := lineIndex(t, r.stdout, "Brasil"), rowIndex(t, r.stdout, "PETR4")
+	// the header starts with the group's name and carries a digest (D127)
+	brasil, petr := groupHeaderAt(t, r.stdout, "Brasil"), rowIndex(t, r.stdout, "PETR4")
 	if !(appl < brasil && micr < brasil && brasil < petr) {
 		t.Errorf("tickers outside groups do not come before the group:\n%s", r.stdout)
 	}

@@ -569,7 +569,7 @@ checks and the 11 criteria pass.
 |---|---|---|
 | S2.9 | `TestVerifyView_S2_9_10_SummaryNarrow/S2_9` | Whole line `IBOV 158.432 +0,32%    S&P 500 6,812.40 -0.11%    USD/BRL 5,4321 +0,08%` (71), separator 4 spaces; without percents 50; with one percent at least 57. At 50, 53, 56 (resized) and 50, 56 (started there): `IBOV 158.432    S&P 500 6,812.40    USD/BRL 5,4321` |
 | S2.10 | `TestVerifyView_S2_9_10_SummaryNarrow/S2_10` | At 49 and 32: `IBOV 158.432    S&P 500 6,812.40`; at 31 and 12: `IBOV 158.432`; at 11: no summary line (the column header is the first line). Every entry whole, no percent, as many as fit with the 4-space separator, resized and started |
-| S9.6, S9.7 | `TestVerifyView_S9_6_7_ScrollByScreenLine/S9_6`, `/S9_7` | 25 tickers: PETR4, AAPL outside groups, `Brasil` (BBDC4), `Outros` (23); 120 x 15. The top line under the column header after `j`, down, `j`, down, `j`: `AAPL`, `Brasil`, `BBDC4`, `Outros`, `ABEV3`; then `k`, up, `k`, up, `k`: `Outros`, `BBDC4`, `Brasil`, `AAPL`, `PETR4` |
+| S9.6, S9.7 | `TestVerifyView_S9_6_7_ScrollByScreenLine/S9_6`, `/S9_7` | Interim behaviour until slice 9, which replaces this check with the cursor (D121): the keys scroll by one screen line (D93, D92), and since D127 the blank line above a group header is a screen line too. 25 tickers: PETR4, AAPL outside groups, `Brasil` (BBDC4), `Outros` (23); 120 x 15. The top screen line under the column header after `j`, down, `j`, down, `j`: `AAPL`, blank, `Brasil (1) ...`, `BBDC4`, blank; then `k`, up, `k`, up, `k`: `BBDC4`, `Brasil (1) ...`, blank, `AAPL`, `PETR4`. Before D127: `AAPL`, `Brasil`, `BBDC4`, `Outros`, `ABEV3` |
 | S9.11 | `TestVerifyView_S9_11_LeftRightDoNothing` | The same list scrolled by three `j`; right, left (as the terminal mode sends them), then both again as CSI and as SS3: the screen identical, each watched for 2 s. `j` afterwards still scrolls |
 | S12.6 | `TestVerifyView_S12_6_ConfigPathWithTilde/*` | No config; `XDG_CONFIG_HOME` unset (`~/.config/brl-stocks/config.toml`) and `~/xdg` (`~/xdg/brl-stocks/config.toml`); 120 and 200 columns; the home folder's real path nowhere on screen |
 | S12.7, S12.8 | `TestVerifyView_S12_7_8_SortLeftOutBeforeWarning/S12_7`, `/S12_8` | Whole status line 114 wide: `B3 open · US open · sort: file order · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`; without the sort 95. At 95, 96, 104, 113 (resized and started): `B3 open · US open · no config: example watchlist; put yours at ~/.config/brl-stocks/config.toml`. Recorded: at 114 the whole line; at 94 the warning cut by one character (`...config.tom`, no ellipsis) |
@@ -878,3 +878,72 @@ by the call 5 m 30 s after it, and by no other call (two per row, as 6.1
 says); B3 (open) was fetched by every call. During the settle time the status
 line says only `B3 closed`: nothing tells the user that the rows are still
 being refreshed.
+
+## Readable list, slice 6 increment 1: group headers and names (`readable_increment1_verify_test.go`)
+
+The 14 criteria of increment 1 (S4.1, S4.5 to S4.8, S13.8, S13.25, S13.27,
+S13.29, S1.16, S1.33, S16.16, S16.17, S16.29) through the real build, as
+`docs/spec.md` stands after D114 to D137. The view on a pseudo-terminal at
+120 x 40 ("full width"); `print` through a pipe and, for S13.27, S13.29 and
+S13.25, with stdin and stdout on a pseudo-terminal (`ttyPrint`), whose output
+is also fed into an emulator. Cell attributes (bold, dim, reverse) are read
+from the emulator's cells (`snapAttrs`; ultraviolet's `Attrs` bits read as
+numbers, so go.mod is unchanged). Stand-in: `quotes` overrides set the Tech
+group to 9 rows up and 5 down at 100.00, and LONG3's name to the 30
+characters `Companhia Exemplo de Testes SA`; XXXX9 answers 404. Run of
+2026-12-01: this file alone about 7 s; 7 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyReadable -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S4.1 | `TestVerifyReadable_View_RowsFirst/S4_1`, `TestVerifyReadable_Print_RowsFirst/S4_1` | PETR4, AAPL outside groups, then `Brasil (3) · 1▲ 1▼` and `US (1) · 1▲ 0▼`, each above its rows and below the previous group's |
+| S4.5 | `TestVerifyReadable_View_GroupsFirst/S4_5`, `TestVerifyReadable_Print_GroupsFirst/S4_5` | `Tech (14) · 9▲ 5▼` exactly |
+| S4.6 | `.../View_GroupsFirst/S4_6`, `.../View_RowsFirst/S4_6`, `.../Print_GroupsFirst/S4_6`, `.../Print_RowsFirst/S4_6` | The line above Mix, Brasil and US is blank |
+| S4.7 | `.../View_GroupsFirst/S4_7`, `.../Print_GroupsFirst/S4_7` | `Tech (...)` is the line right below `TICKER ...` |
+| S4.8 | `.../View_GroupsFirst/S4_8`, `.../Print_GroupsFirst/S4_8` | Mix: PETR4 `+0,31`, VALE3 `+0,00` (exactly zero), XXXX9 not found: `Mix (3) · 1▲ 0▼` |
+| S13.8 | `TestVerifyReadable_Print_GroupsFirst/S13_8`, `TestVerifyReadable_Print_RowsFirst/S13_8` | Pipe and terminal |
+| S13.25, S1.16 | `TestVerifyReadable_Print_RowsFirst/S13_25`, `/S1_16`, `TestVerifyReadable_View_RowsFirst/S1_16` | Shown `Companhia Exemplo de Te…` (24 characters) in the view, the pipe and the terminal |
+| S13.27 | `TestVerifyReadable_Print_GroupsFirst/S13_27` | A line reads `Tech (14) · 9▲ 5▼`, pipe and terminal |
+| S13.29 | `TestVerifyReadable_Print_GroupsFirst/S13_29`, `TestVerifyReadable_Print_RowsFirst/S13_29` | The raw header lines carry no SGR colour (observed: none at all, e.g. `"Brasil (3) · 1▲ 1▼\r"`), and no emulated header cell has a colour. Control: PETR4's percent is coloured on the same terminal |
+| S1.33 | `TestVerifyReadable_View_RowsFirst/S1_33`, `TestVerifyReadable_Print_RowsFirst/S1_33` | `Apple Inc.` |
+| S16.16 | `.../View_GroupsFirst/S16_16`, `.../View_RowsFirst/S16_16` | Every cell of Tech, Mix, Brasil, US bold |
+| S16.17 | `.../View_GroupsFirst/S16_17` | `9▲` palette 2 (green), `5▼` palette 1 (red) |
+| S16.29 | `.../View_GroupsFirst/S16_29`, `.../View_RowsFirst/S16_29` | No cell of `(14) · 9▲ 5▼` bold |
+
+Outside the criteria (`TestVerifyReadable_TwentyTickers`,
+`TestVerifyReadable_Edges_Observations`): with 20 tickers in three groups every
+header's count and digest follow its rows (view and `print`). A group with
+`tickers = []` is shown as `Vazio (0) · 0▲ 0▼` with no rows. Zero counts are
+uncoloured (`0▼` in Mix: no colour). A group name of 159 characters is cut at
+the screen's edge in the view, losing its count and digest (`Muito Longo ...
+Muito Longo` at 120 columns, no `…`); in `print` it is written whole and the
+terminal wraps it. Headers stay whole down to 20 columns (`Vazio (0) · 0▲ 0▼`)
+while rows are cut. On short screens (120 x 7 to 12) a group header can be the
+last list line with none of its rows below it, and the status line shows no
+row range. Changes of +0.004 and -0.004 on 10.00 show `+0,00` with `+0,04%` and
+`-0,04%`, and count as neither up nor down (by the change value). With
+`NO_COLOR` the view's text is identical and no header cell has colour or an
+attribute; `print` on a terminal has no colour code. Not seen in this build
+(other increments): the margin, the cursor `▸`, dim text, the range bar.
+
+Changed in the earlier checks for D127 (the header carries a digest and a
+blank line stands above it): `TestVerifyS4_01_03_S9_01_GroupsAndOrder`,
+`TestVerifyView_S4_1_3_S9_1_GroupsAndOrder` and `TestVerifyS13_08_GroupNamesOnOwnLines`
+(S13.8 reworded) find a header as the line that is the name or starts with the
+name and ` (`; `otherLines` (refresh increment 4) does the same, so the
+header is no longer read as an error line; the set-up of
+`TestVerifyView_S9_11_LeftRightDoNothing` asks only that the list be scrolled.
+
+Also changed for D127: `TestVerifyView_S9_6_7_ScrollByScreenLine` (S9.6,
+S9.7). D121 rewords both for the cursor row, built in slice 9, which replaces
+this check; until then the keys scroll by one screen line (D93, D92), and the
+blank line above a group header is a screen line like any other. The check
+now expects the blank lines in the sequence (row of increment 6 above).
+
+Not verified from outside, for these: the look on the user's own terminal.
+Hand check: in the view of the hand check above (its config has a group),
+the header reads `Brasil (2) · 0▲ 1▼`, `Brasil` bold, `1▼` red, a blank line
+above it; `brl-stocks print | cat` shows the same header without colour.

@@ -262,11 +262,18 @@ func topLine(s screen) string {
 // holds a row or a group header. S9.7 ... a scrolled list, when the up arrow
 // or `k` is pressed, then the list scrolls up by one screen line, whether that
 // line holds a row or a group header. 25 tickers in two groups (and two
-// outside groups) on 120 x 15. Lines under the column header: PETR4, AAPL,
-// Brasil, BBDC4, Outros, ABEV3, ...
+// outside groups) on 120 x 15.
+//
+// Interim behaviour: D121 rewords S9.6 and S9.7 for the cursor row (`▸`),
+// built in slice 9; until then the keys scroll by one screen line (D93, D92),
+// and since D127 the blank line above a group header is a screen line of the
+// list like any other. Slice 9 replaces this check with the cursor (D121).
+// Screen lines under the column header: PETR4, AAPL, (blank), Brasil (...),
+// BBDC4, (blank), Outros (...), ABEV3, ...
 func TestVerifyView_S9_6_7_ScrollByScreenLine(t *testing.T) {
 	t.Parallel()
-	cfg, lines := scrollConfig()
+	cfg, _ := scrollConfig()
+	lines := scrollScreenLines()
 	e := newEnv(t, "S9.6, S9.7 (view; 25 rows, two group headers, 15 lines)", cfg.String())
 	v := e.openViewSized(viewCols, 15, nil)
 	s0, _ := v.waitStable("the first rows with a price and the status line", 10*time.Second, 300*time.Millisecond, func(s screen) bool {
@@ -287,23 +294,19 @@ func TestVerifyView_S9_6_7_ScrollByScreenLine(t *testing.T) {
 		want int
 	}{
 		{"j", func() []byte { return []byte("j") }, 1},
-		{"down arrow", func() []byte { return v.arrow('B') }, 2}, // the header Brasil to the top
-		{"j", func() []byte { return []byte("j") }, 3},           // past it: a row
-		{"down arrow", func() []byte { return v.arrow('B') }, 4}, // the header Outros
-		{"j", func() []byte { return []byte("j") }, 5},
-		{"k", func() []byte { return []byte("k") }, 4},         // back onto the header Outros
-		{"up arrow", func() []byte { return v.arrow('A') }, 3}, // a row
-		{"k", func() []byte { return []byte("k") }, 2},         // the header Brasil
+		{"down arrow", func() []byte { return v.arrow('B') }, 2}, // the blank line above Brasil
+		{"j", func() []byte { return []byte("j") }, 3},           // the header Brasil
+		{"down arrow", func() []byte { return v.arrow('B') }, 4}, // a row: BBDC4
+		{"j", func() []byte { return []byte("j") }, 5},           // the blank line above Outros
+		{"k", func() []byte { return []byte("k") }, 4},           // back onto BBDC4
+		{"up arrow", func() []byte { return v.arrow('A') }, 3},   // the header Brasil
+		{"k", func() []byte { return []byte("k") }, 2},           // the blank line
 		{"up arrow", func() []byte { return v.arrow('A') }, 1},
 		{"k", func() []byte { return []byte("k") }, 0},
 	}
 	prev := s0
 	for _, k := range keys {
-		b := viewBody(prev)
-		second := ""
-		if len(b) > 1 {
-			second = strings.Fields(b[1])[0]
-		}
+		second := screenLineUnder(prev, 1)
 		s, ch := v.pressAndSettle(k.b(), k.name)
 		v.logScreen("SCREEN AFTER "+k.name, s, nil)
 		steps = append(steps, step{k.name, k.want, s, ch, second})
@@ -314,21 +317,45 @@ func TestVerifyView_S9_6_7_ScrollByScreenLine(t *testing.T) {
 		crit(e, id, text, func(c *ck) {
 			for i := from; i < to; i++ {
 				st := steps[i]
-				if got := topLine(st.s); got != lines[st.want] {
+				if got := screenLineUnder(st.s, 0); got != lines[st.want] {
 					c.failf("after %s (#%d): want %q at the top under the column header, got %q", st.key, i+1, lines[st.want], got)
 				}
-				if id == "S9.6" && topLine(st.s) != st.secondWas {
-					c.failf("after %s (#%d): the line that was second (%q) is not at the top (%q)", st.key, i+1, st.secondWas, topLine(st.s))
+				if id == "S9.6" && screenLineUnder(st.s, 0) != st.secondWas {
+					c.failf("after %s (#%d): the line that was second (%q) is not at the top (%q)", st.key, i+1, st.secondWas, screenLineUnder(st.s, 0))
 				}
-				c.notef("after %s: top %q", st.key, topLine(st.s))
+				c.notef("after %s: top %q", st.key, screenLineUnder(st.s, 0))
 			}
 			if r.exit != 0 {
 				c.failf("exit %d", r.exit)
 			}
 		})
 	}
-	check("S9.6", "down arrow and `j` scroll down by one screen line, row or group header", 0, 5)
-	check("S9.7", "up arrow and `k` scroll up by one screen line, row or group header", 5, 10)
+	check("S9.6", "down arrow and `j` scroll down by one screen line: row, group header or the blank line above it (D93, D127)", 0, 5)
+	check("S9.7", "up arrow and `k` scroll up by one screen line: row, group header or the blank line above it (D93, D127)", 5, 10)
+}
+
+// scrollScreenLines is the list of scrollConfig as screen lines under the
+// column header, the blank lines of D127 included.
+func scrollScreenLines() []string {
+	l := []string{"PETR4", "AAPL", "(blank)", "Brasil", fillers[0], "(blank)", "Outros"}
+	return append(l, fillers[1:]...)
+}
+
+// screenLineUnder is the first word of the n-th screen line under the column
+// header (n = 0: the top line of the list), "(blank)" for a blank line.
+func screenLineUnder(s screen, n int) string {
+	for i, l := range s.lines {
+		if f := strings.Fields(l); len(f) > 0 && f[0] == "TICKER" {
+			if i+1+n >= len(s.lines) {
+				return ""
+			}
+			if f := strings.Fields(s.lines[i+1+n]); len(f) > 0 {
+				return f[0]
+			}
+			return "(blank)"
+		}
+	}
+	return ""
 }
 
 // ---------------------------------------------------------------------------
@@ -379,9 +406,13 @@ func TestVerifyView_S9_11_LeftRightDoNothing(t *testing.T) {
 	r := v.quit([]byte("q"), "q")
 	e.logf("OBSERVED   after the arrows, j moved the top line to %q (want %q)\n", topLine(after), lines[4])
 	crit(e, "S9.11", "on a scrolled list, left and right arrows change nothing", func(c *ck) {
-		if topLine(s0) != lines[3] {
-			c.failf("set-up: the list is not scrolled by three lines: top %q", topLine(s0))
+		// Set-up: the list is scrolled. Since D127 a blank line stands above each
+		// group header and is a screen line of its own, so three presses no longer
+		// bring lines[3] to the top; any top line other than the first row will do.
+		if topLine(s0) == lines[0] || topLine(s0) == "" {
+			c.failf("set-up: the list is not scrolled: top %q", topLine(s0))
 		}
+		c.notef("set-up: top line after three presses %q", topLine(s0))
 		for _, x := range rs {
 			if x.changed || x.s.trimmed() != s0.trimmed() {
 				c.failf("after %s the screen changed:\n%s", x.key, framed(x.s))
