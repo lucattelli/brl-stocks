@@ -222,7 +222,7 @@ The four assumptions of the view's review (2026-12-01) were raised as spec propo
 
 _Questions waiting on research or on the user, and what they wait on._
 
-Last round: Round 24 (Q132–Q135, slice 6 increment 1; Round 23 was Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
+Last round: Round 25 (Q136, slice 6 increment 2; Round 24 was Q132–Q135, slice 6 increment 1; Round 23 was Q127–Q131, the planning of slices 6 to 9; Round 22 was Q126, spec proposals P67–P71; Round 21 was Q123–Q125, spec proposals P57–P66; Rounds 19 and 20 were Q109–Q122, the UX review of the view). Rounds were not recorded here before brl 0.6.3; the number of Round 18 (Q106–Q108, PR #22) is taken from the PR descriptions.
 
 Reopened on 2026-11-23 by the design exploration (D37 stands for the behaviour agreed up to Q37).
 
@@ -268,6 +268,8 @@ Open, from a review of the view on 2026-12-01 with the user's own watchlist (18 
   - Q133 — the colour of a zero count in a group's digest (built: uncoloured).
   - Q134 — a row whose change value shows as zero but whose percent does not, in the digest (built: counted by the value, as the row's colour is).
   - Q135 — a group header wider than the screen (built: cut at the screen's edge like any line).
+- Asked in Round 25, from slice 6 increment 2 (PR on `slice6/2`):
+  - Q136 — whether the `—` of a not-found or no-data row is dim in the name and time columns (built: dim).
 - Waiting on `plan-slice` (technical, in the spec's handover): how a test reads bold, dim, reverse video and yellow from the screen, and how it moves the 2 seconds of the price flash.
 - A fault to look at, not a question: on 2026-12-01 the view showed `source answer not understood: summary not updated` while all three summary entries had values.
 
