@@ -189,12 +189,15 @@ func noConfigView(t *testing.T) (*viewRun, *world) {
 const wideStatus = 400
 
 // narrowStatusGiven establishes the given of S12.7 and S12.8: with no
-// config, the whole status line (measured at wideStatus columns) and the
-// width of it without the current sort. The current sort is the one segment
-// that changes when `s` is pressed; `s` is pressed three times to come back
-// to file order (7.3). It returns the view at file order, the whole line,
-// the sort segment and the width of the line without it.
-func narrowStatusGiven(t *testing.T) (v *viewRun, whole, sort string, without int) {
+// config, the whole status line (measured at wideStatus columns), the width
+// of the market states and the whole warning, and the width of the status
+// line with its sort. The parts a status line too wide leaves out before the
+// sort, the help hint and `updated` (7.3, D127), count in neither. The
+// current sort is the one segment that changes when `s` is pressed; `s` is
+// pressed three times to come back to file order (7.3). It returns the view
+// at file order, the whole line, the sort segment, the width without the
+// sort and the width with it.
+func narrowStatusGiven(t *testing.T) (v *viewRun, whole, sort string, without, with int) {
 	t.Helper()
 	v, _ = noConfigView(t)
 	v.settled()
@@ -223,24 +226,35 @@ func narrowStatusGiven(t *testing.T) (v *viewRun, whole, sort string, without in
 		t.Fatalf("given not established: no segment of the status line changes with the sort:\n%q\n%q", whole, sorted)
 	}
 	sort = a[at]
-	rest := append(append([]string{}, a[:at]...), a[at+1:]...)
+	var rest, withSort []string
+	for i, s := range a {
+		if s == "? help" || strings.HasPrefix(s, "updated ") {
+			continue
+		}
+		withSort = append(withSort, s)
+		if i != at {
+			rest = append(rest, s)
+		}
+	}
 	without = cells(strings.Join(rest, " · "))
+	with = cells(strings.Join(withSort, " · "))
 	v.send("s")
 	v.send("s")
 	if _, back := statusLine(t, v.settled().text()); strings.TrimRight(back, " ") != whole {
 		t.Fatalf("given not established: three presses of s did not bring back the status line of file order:\n%q\n%q", whole, back)
 	}
-	if without >= cells(whole) {
-		t.Fatalf("given not established: the status line without the sort (%d cells) is not narrower than the whole line (%d)", without, cells(whole))
+	if without >= with {
+		t.Fatalf("given not established: the status line without the sort (%d cells) is not narrower than with it (%d)", without, with)
 	}
-	return v, whole, sort, without
+	return v, whole, sort, without, with
 }
 
 // narrowStatusWidths are the widths of the given of S12.7 and S12.8: too
-// narrow for the whole status line, wide enough for it without the sort.
-func narrowStatusWidths(whole string, without int) []int {
+// narrow for the status line with its sort, wide enough for the market
+// states and the whole warning.
+func narrowStatusWidths(with, without int) []int {
 	ws := []int{without}
-	if w := cells(whole) - 1; w != without {
+	if w := with - 1; w != without {
 		ws = append(ws, w)
 	}
 	return ws
@@ -401,8 +415,8 @@ func TestS12_6_View_NoConfigPathWithTilde(t *testing.T) {
 // sort, when the view is drawn, then the status line does not show the sort.
 // (D95)
 func TestS12_7_View_NarrowStatusLineLeavesOutTheSort(t *testing.T) {
-	v, whole, sort, without := narrowStatusGiven(t)
-	for _, width := range narrowStatusWidths(whole, without) {
+	v, whole, sort, without, with := narrowStatusGiven(t)
+	for _, width := range narrowStatusWidths(with, without) {
 		// When
 		v.resize(width, viewHeight)
 		f := v.settled().text()
@@ -422,7 +436,7 @@ func TestS12_7_View_NarrowStatusLineLeavesOutTheSort(t *testing.T) {
 func TestS12_8_View_NarrowStatusLineKeepsTheWholeWarning(t *testing.T) {
 	// Given: the warning is what the status line holds with no config and
 	// not with one, at the same width and order
-	v, whole, _, without := narrowStatusGiven(t)
+	v, whole, _, without, with := narrowStatusGiven(t)
 	cw := newWorld(t, bothOpen, `tickers = ["PETR4", "VALE3", "ITUB4", "AAPL", "MSFT"]`+"\n")
 	loadQuotes(cw.src, cw.now, true)
 	c := openView(t, cw, viewOpts{})
@@ -443,7 +457,7 @@ func TestS12_8_View_NarrowStatusLineKeepsTheWholeWarning(t *testing.T) {
 		t.Fatalf("given not established: no warning in the status line with no config: %q (with a config: %q)", whole, cst)
 	}
 
-	for _, width := range narrowStatusWidths(whole, without) {
+	for _, width := range narrowStatusWidths(with, without) {
 		// When
 		v.resize(width, viewHeight)
 		f := v.settled().text()
