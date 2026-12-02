@@ -204,11 +204,16 @@ func TestVerifyView_S10_SparklineShapes(t *testing.T) {
 		}
 		wantSpark(c, s, "AAPL", s13)
 	})
-	crit(e, "S10.4", "more than 10 prices: 10 characters", func(c *ck) {
+	// Changed for D125 (slice 8): at 120 columns every column fits with a
+	// 20-character sparkline, so more than 20 prices draw 20 characters
+	// (S10.24); before D125 this asserted 10 characters (S10.4, which now
+	// speaks of a terminal too narrow for 20 and is checked in
+	// columns_increment1_verify_test.go).
+	crit(e, "S10.24", "more than 20 prices, room for 20: 20 characters", func(c *ck) {
 		for _, tk := range []string{"PETR4", "MSFT"} {
 			sp, _, _ := spark(s, tk)
-			if n := len([]rune(sp)); n != 10 {
-				c.failf("%s: sparkline %q is %d wide, want 10", tk, sp, n)
+			if n := len([]rune(sp)); n != 20 {
+				c.failf("%s: sparkline %q is %d wide, want 20", tk, sp, n)
 			}
 		}
 	})
@@ -377,19 +382,36 @@ func TestVerifyView_S10_3_NoDetailOnKeys(t *testing.T) {
 	})
 }
 
-// S10.8 [view] Given a terminal one cell narrower than the widest row with its
-// sparkline, when the view is drawn, then no row has a sparkline.
-// S10.21 ... then the column header has no `TODAY`.
-// The widest line is measured at 120 columns; the view is resized to one less,
-// started at one less, and (outside the criteria) resized back to 120.
+// S10.8 [view] Given a terminal too narrow for ticker, a 12-character name,
+// last price, change value, percent, quote time and a 10-character sparkline,
+// when the view is drawn, then no row has a sparkline. (D118)
+// S10.21 ... then the column header has no `TODAY`. (D107, D118)
+// Changed for D125 and D118 (slice 8): before, "one cell narrower than the
+// widest row with its sparkline" dropped the sparkline at once; now the
+// sparkline goes to 10 characters, the name to 12 and the day low and high go
+// first. The view is narrowed one column at a time from 120 until the
+// sparkline goes; the width where it goes must be one less than the widest
+// row line of the layout before (the row with a 10-character sparkline,
+// nothing else left to drop before it). Then resized and started at that
+// width, and (outside the criteria) resized back to 120.
 func TestVerifyView_S10_8_21_OneCellNarrower(t *testing.T) {
 	t.Parallel()
-	e := newEnv(t, "S10.8, S10.21: one cell narrower than the widest row", defaultIntervalConfig)
-	v, s0 := e.sparkView(viewCols, tickers, nil)
-	w := widestLine(s0)
-	e.logf("WIDEST LINE at %d columns: %d cells\n", viewCols, w)
+	e := newEnv(t, "S10.8, S10.21: one cell too narrow for the row with a 10-character sparkline", defaultIntervalConfig)
+	v, _ := e.sparkView(viewCols, tickers, nil)
+	var sW screen
+	w := -1
+	for c := viewCols; c >= 20; c-- {
+		c := c
+		s := v.quick(func() { v.resize(c, viewRows) })
+		if sp, _, _ := spark(s, "PETR4"); sp == "" {
+			w = c + 1
+			break
+		}
+		sW = s
+	}
+	lw := listWidthOf(sW, tickers)
+	e.logf("WIDEST ROW LINE with the last sparkline, at %d columns: %d cells; layout %s\n", w, lw, func() string { l, _ := rowLayout(sW, "PETR4"); return l.String() }())
 	sN := v.resizeAndSettle(w-1, viewRows)
-	sW := v.resizeAndSettle(w, viewRows)
 	sB := v.resizeAndSettle(viewCols, viewRows)
 	v.done2()
 	v2 := e.openViewSized(w-1, viewRows, nil)
@@ -403,8 +425,15 @@ func TestVerifyView_S10_8_21_OneCellNarrower(t *testing.T) {
 			}
 		}
 	}
-	crit(e, "S10.8", "one cell narrower: no row has a sparkline", func(c *ck) {
-		c.notef("widest %d; at %d: %q", w, w-1, viewBody(sN))
+	crit(e, "S10.8", "too narrow for the row with a 10-character sparkline: no row has a sparkline", func(c *ck) {
+		l, _ := rowLayout(sW, "PETR4")
+		c.notef("last sparkline at %d columns (row lines %d wide, %s); at %d: %q", w, lw, l, w-1, viewBody(sN))
+		if lw != w {
+			c.failf("the sparkline went below %d columns, but its layout takes %d", w, lw)
+		}
+		if l.spark != 10 || l.lowHigh || l.bar || l.name == "" || runeLen(l.name) > 12 {
+			c.failf("the layout before the sparkline goes is %s, want a 10-character sparkline, a name of at most 12, no low, high or bar", l)
+		}
 		noSpark(c, sN, "resized")
 		noSpark(c, sS, "started")
 		for _, tk := range tickers {
@@ -416,7 +445,7 @@ func TestVerifyView_S10_8_21_OneCellNarrower(t *testing.T) {
 			}
 		}
 	})
-	crit(e, "S10.21", "one cell narrower: no TODAY in the header", func(c *ck) {
+	crit(e, "S10.21", "the same terminal: no TODAY in the header", func(c *ck) {
 		for _, x := range []struct {
 			n string
 			s screen
