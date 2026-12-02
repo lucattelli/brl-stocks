@@ -38,6 +38,13 @@ type View struct {
 	// view the number is in reverse video, not its currency symbol (D127,
 	// D137).
 	Flash map[market.Instrument]bool
+	// Margin starts the column header and every line of the list after two
+	// cells, and marks the cursor row: `▸` in the first cell of its margin,
+	// its ticker bold (the view, D121, D130). The table has neither (D115).
+	Margin bool
+	// Cursor is the cursor row's place among the rows of the list, from 0;
+	// only with Margin.
+	Cursor int
 
 	memo *memo // what one drawing computes once, not per row; set by prepared
 }
@@ -491,38 +498,8 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 	if !v.Sparkline {
 		header, rightAligned = header[:9], rightAligned[:9]
 	}
-	type line struct {
-		cells []string // nil: a group header or a blank line, in text
-		text  string
-		in    market.Instrument
-	}
-	var rows []line // the lines under the column header, at a layout's widths
-	{
-		lines := []line{}
-		groups := v.Cfg.Groups
-		if v.NoGroups {
-			var all []market.Instrument
-			for _, g := range groups {
-				all = append(all, g.Tickers...)
-			}
-			groups = []config.Group{{Tickers: all}}
-		}
-		for _, g := range groups {
-			members := v.sorted(g.Tickers)
-			if g.Name != "" {
-				// A blank line above each group header, except when it is the
-				// first line of the list (D127).
-				if len(lines) > 0 {
-					lines = append(lines, line{})
-				}
-				lines = append(lines, line{text: v.groupHeader(g.Name, members)})
-			}
-			for _, in := range members {
-				lines = append(lines, line{in: in})
-			}
-		}
-		rows = lines
-	}
+	type line = listLine
+	rows := v.listLines() // the lines under the column header, at a layout's widths
 	// The layouts, widest first. As the width shrinks, the sparkline goes
 	// from 20 characters to 10 (D125), the name column to 12 in one step
 	// (D118, D131), then the range bar (D124), the day low and high, the
@@ -571,6 +548,9 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 				cols++
 			}
 		}
+		if v.Margin {
+			n += margin
+		}
 		if v.Width <= 0 || n+2*(cols-1) <= v.Width {
 			break
 		}
@@ -584,11 +564,27 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 	}
 	out = make([]string, 0, len(lines))
 	isRow = make([]bool, 0, len(lines))
+	row := -1 // the place of the line among the rows
 	for n, l := range lines {
 		isRow = append(isRow, n > 0 && l.cells != nil)
+		lead := ""
+		if v.Margin {
+			lead = strings.Repeat(" ", margin)
+		}
 		if l.cells == nil {
+			if l.text != "" {
+				l.text = lead + l.text
+			}
 			out = append(out, l.text)
 			continue
+		}
+		cursor := false
+		if n > 0 {
+			row++
+			cursor = v.Margin && row == v.Cursor
+		}
+		if cursor {
+			lead = "▸ "
 		}
 		var b strings.Builder
 		first := true
@@ -615,6 +611,9 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 			if n > 0 {
 				c = v.dimCell(l.in, i, c)
 			}
+			if cursor && i == 0 {
+				c = v.styled(bold, c) // the cursor row's ticker (D121)
+			}
 			if rightAligned[i] {
 				b.WriteString(pad + c)
 			} else {
@@ -625,7 +624,7 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 		if n == 0 {
 			text = v.styled(dim, text) // the column header (D127)
 		}
-		out = append(out, text)
+		out = append(out, lead+text)
 	}
 	return out, isRow
 }
@@ -686,6 +685,59 @@ func (v View) cells(c ...string) []string {
 		return c[:9]
 	}
 	return c
+}
+
+// margin is the cells before the column header and each line of the list
+// in the view (D130).
+const margin = 2
+
+// listLine is a line of the list: a row, a group header or a blank line.
+type listLine struct {
+	cells []string // nil: a group header or a blank line, in text
+	text  string
+	in    market.Instrument
+}
+
+// listLines are the lines of the list in their order: the groups in the
+// file's order, each with a blank line above its header unless it is the
+// first line, its rows in the current sort; with groups off, every row of
+// the file in one list (D16, D122, D127, D130).
+func (v View) listLines() []listLine {
+	lines := []listLine{}
+	groups := v.Cfg.Groups
+	if v.NoGroups {
+		var all []market.Instrument
+		for _, g := range groups {
+			all = append(all, g.Tickers...)
+		}
+		groups = []config.Group{{Tickers: all}}
+	}
+	for _, g := range groups {
+		members := v.sorted(g.Tickers)
+		if g.Name != "" {
+			if len(lines) > 0 {
+				lines = append(lines, listLine{})
+			}
+			lines = append(lines, listLine{text: v.groupHeader(g.Name, members)})
+		}
+		for _, in := range members {
+			lines = append(lines, listLine{in: in})
+		}
+	}
+	return lines
+}
+
+// ListRows are the rows of the list in the order they are drawn, a ticker in
+// two groups twice: what the cursor moves over (D121, D128).
+func ListRows(v View) []market.Instrument {
+	v = v.prepared()
+	var out []market.Instrument
+	for _, l := range v.listLines() {
+		if l.in.Symbol != "" {
+			out = append(out, l.in)
+		}
+	}
+	return out
 }
 
 // rangeBar is the day's range between the low and the high: `├`, six

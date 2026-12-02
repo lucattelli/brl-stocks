@@ -82,9 +82,14 @@ type Model struct {
 	answered map[market.Instrument]bool
 	// flash holds the rows whose price is in reverse video, each with the
 	// number of the wait that ends it (D127).
-	flash      map[market.Instrument]int
-	flashWait  int
-	top        int         // the first line of the list on screen
+	flash     map[market.Instrument]int
+	flashWait int
+	top       int // the first line of the list on screen
+	// The cursor row: its place among the rows and its ticker. It stays on
+	// its ticker across a sort, a refresh, g and a config change, and goes
+	// to the first row when the ticker has left the list (D121, D128).
+	cursorAt   int
+	cursorIn   market.Instrument
 	help       bool        // the list of keys is shown
 	busy       bool        // a cycle is running
 	force      bool        // r was pressed while a cycle ran: a forced one follows it
@@ -204,6 +209,70 @@ func (m Model) due() bool {
 
 // Update handles one message.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	return next.settle(), cmd
+}
+
+// settle puts the cursor back on its ticker, or on the first row when the
+// ticker has gone, and scrolls the list to keep the cursor row in sight
+// (D121, D128).
+func (m Model) settle() Model {
+	rows := render.ListRows(m.render())
+	switch {
+	case len(rows) == 0:
+		m.cursorAt, m.cursorIn = 0, market.Instrument{}
+		return m
+	case m.cursorAt < len(rows) && rows[m.cursorAt] == m.cursorIn:
+	default:
+		m.cursorAt = 0
+		for i, in := range rows {
+			if in == m.cursorIn {
+				m.cursorAt = i
+				break
+			}
+		}
+	}
+	m.cursorIn = rows[m.cursorAt]
+	if m.help || m.height <= 0 {
+		return m
+	}
+	head, list, foot := m.layout()
+	_, isRow := render.LinesAndRows(m.render())
+	line, n := 0, -1
+	for i, r := range isRow[1:] {
+		if r {
+			if n++; n == m.cursorAt {
+				line = i
+				break
+			}
+		}
+	}
+	room := m.room(head, foot)
+	switch {
+	case m.cursorAt == 0:
+		m.top = 0 // the first row, with the lines above it
+	case line < m.top:
+		m.top = line
+	case line >= m.top+room:
+		m.top = line - room + 1
+	}
+	m.top = m.clampIn(head, list, foot)
+	return m
+}
+
+// moveCursor moves the cursor by d rows, over group headers and blank
+// lines; at the first and the last row the key that would leave the list
+// does nothing (D121, D128).
+func (m Model) moveCursor(d int) Model {
+	rows := render.ListRows(m.render())
+	if at := m.cursorAt + d; at >= 0 && at < len(rows) {
+		m.cursorAt, m.cursorIn = at, rows[at]
+	}
+	return m
+}
+
+// update handles one message; Update settles the cursor after it.
+func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -232,13 +301,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.sort = (m.sort + 1) % 3
 		case key == "g":
 			m.noGroups = !m.noGroups
-		// Scrolling moves the list by one screen line, group headers
-		// included; left and right do nothing (Q85, Q84: the recommended
-		// answers, pending).
+		// The cursor keys; left and right do nothing (D92).
 		case key == "down" || key == "j":
-			m.top++
+			m = m.moveCursor(1)
 		case key == "up" || key == "k":
-			m.top--
+			m = m.moveCursor(-1)
 		}
 		m.top = m.clampTop()
 	case cacheLoaded:
@@ -393,14 +460,15 @@ var helpText = []string{
 	"  r        refresh now",
 	"  s        sort: file order, day change, ticker",
 	"  g        groups off and on",
-	"  ↑ / k    scroll up one line",
-	"  ↓ / j    scroll down one line",
+	"  ↑ / k    cursor up one row",
+	"  ↓ / j    cursor down one row",
 	"  ?        this help; any key closes it",
 }
 
 func (m Model) render() render.View {
 	return render.View{Cfg: m.o.Cfg, Snap: m.snap, Health: m.health, Now: m.o.Now(), Sparkline: true,
-		Colour: m.o.Colour, Emphasis: true, Sort: m.sort, NoGroups: m.noGroups, Flash: m.flashing(), Width: m.width}
+		Colour: m.o.Colour, Emphasis: true, Sort: m.sort, NoGroups: m.noGroups, Flash: m.flashing(),
+		Margin: true, Cursor: m.cursorAt, Width: m.width}
 }
 
 // flashing is the set of rows whose price flashes now.
