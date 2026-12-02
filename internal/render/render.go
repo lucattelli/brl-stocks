@@ -381,6 +381,24 @@ func MarketStates(v View) string {
 	return state(market.B3) + " · " + state(market.US)
 }
 
+// Updated is the status line's `updated HH:MM`: the most recent successful
+// fetch among rows and summary entries, one read from the cache included, in
+// the machine's zone, as `DD/MM` when it is not from today; "" while there
+// is none (7.3, D127, D130).
+func Updated(v View) string {
+	v = v.prepared()
+	var last time.Time
+	for _, in := range v.want() {
+		if e := v.Snap[in]; e.Quote != nil && e.FetchedAt.After(last) {
+			last = e.FetchedAt
+		}
+	}
+	if last.IsZero() {
+		return ""
+	}
+	return "updated " + v.quoteTime(last)
+}
+
 // NextAttempt is the status line's part during a block: when the next
 // attempt is, as `next attempt HH:MM` in the machine's zone; "" when the
 // source is not blocked (7.3, D38, D79).
@@ -401,6 +419,14 @@ func NextAttempt(v View) string {
 // as one table (D18, D71). The change value and percent are coloured when
 // v.Colour is set. Both surfaces draw their rows with it.
 func Lines(v View) []string {
+	out, _ := LinesAndRows(v)
+	return out
+}
+
+// LinesAndRows is Lines, with whether each line is a row: not the column
+// header, a group header or a blank line. The status line's row range counts
+// rows only (D127).
+func LinesAndRows(v View) (out []string, isRow []bool) {
 	v = v.prepared()
 	header := []string{"TICKER", "NAME", "LAST", "CHANGE", "", "LOW", "HIGH", "TIME", "TODAY"}
 	rightAligned := []bool{false, false, true, true, true, true, true, false, false}
@@ -470,8 +496,10 @@ func Lines(v View) []string {
 			width[4] = n
 		}
 	}
-	out := make([]string, 0, len(lines))
+	out = make([]string, 0, len(lines))
+	isRow = make([]bool, 0, len(lines))
 	for n, l := range lines {
+		isRow = append(isRow, n > 0 && l.cells != nil)
 		if l.cells == nil {
 			out = append(out, l.text)
 			continue
@@ -507,7 +535,7 @@ func Lines(v View) []string {
 		}
 		out = append(out, text)
 	}
-	return out
+	return out, isRow
 }
 
 // Table writes the one-shot table (spec 7.4).

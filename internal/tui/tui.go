@@ -7,6 +7,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -344,11 +345,11 @@ func (m Model) layout() (head, list, foot []string) {
 	if len(v.Cfg.Summary) > 0 {
 		head = append(head, render.SummaryLine(v), "")
 	}
-	table := render.Lines(v)
+	table, isRow := render.LinesAndRows(v)
 	head = append(head, table[0])
-	list = table[1:]
+	list, isRow = table[1:], isRow[1:]
 	if m.help {
-		head, list = nil, helpText
+		head, list, isRow = nil, helpText, nil
 	}
 	// One error line, the first of: config problem, block, failed fetches
 	// (7.3); render.Cause orders the last two.
@@ -363,23 +364,96 @@ func (m Model) layout() (head, list, foot []string) {
 		// Said once, in the status line, for as long as it holds (7.7, D60).
 		warnings = append(warnings, m.o.Unwritable)
 	}
-	markets := render.MarketStates(v)
-	if next := render.NextAttempt(v); next != "" {
-		markets += " · " + next // kept whole, like the market states (7.3)
+	// The row range needs the scroll, which needs the foot's height: the
+	// status line is one line whatever it holds.
+	rows := ""
+	if !m.help && m.height > 0 {
+		rows = rowRange(isRow, m.clampIn(head, list, append(foot, "")), m.room(head, append(foot, "")))
 	}
-	foot = append(foot, m.statusLine(markets, warnings))
+	foot = append(foot, m.statusLine(statusParts{
+		markets: render.MarketStates(v), rows: rows, next: render.NextAttempt(v),
+		warnings: warnings, updated: render.Updated(v),
+	}))
 	return head, list, foot
 }
 
-// statusLine is the market states, the current sort and the warnings. When
-// the whole line does not fit, the sort is left out before a warning is
-// cut (D95).
-func (m Model) statusLine(markets string, warnings []string) string {
-	whole := strings.Join(append([]string{markets, "sort: " + m.sort.String()}, warnings...), " · ")
-	if m.width <= 0 || cells(whole) <= m.width || len(warnings) == 0 {
+// statusParts are the parts of the status line besides the sort (7.3).
+type statusParts struct {
+	markets, rows, next string
+	warnings            []string
+	updated             string
+}
+
+// statusLine is, in this order: the market states, the current sort, the
+// row range, the time of the next attempt during a block, the warnings,
+// `updated` and the help hint (7.3, D127, D130). Empty parts are left out.
+// When the whole line does not fit and it holds a warning, the sort is left
+// out before a warning is cut (D95).
+func (m Model) statusLine(p statusParts) string {
+	join := func(sort bool) string {
+		parts := []string{p.markets}
+		if sort {
+			parts = append(parts, "sort: "+m.sort.String())
+		}
+		parts = append(parts, p.rows, p.next)
+		parts = append(parts, p.warnings...)
+		parts = append(parts, p.updated, "? help")
+		var out []string
+		for _, s := range parts {
+			if s != "" {
+				out = append(out, s)
+			}
+		}
+		return strings.Join(out, " · ")
+	}
+	whole := join(true)
+	if m.width <= 0 || cells(whole) <= m.width || len(p.warnings) == 0 {
 		return whole
 	}
-	return strings.Join(append([]string{markets}, warnings...), " · ")
+	return join(false)
+}
+
+// rowRange is the status line's `rows 1–16 of 18 ↓` when the list does not
+// fit in room lines from top: it counts rows, not group headers, and ends
+// with `↑`, `↓` or `↑↓` for the sides that hold rows off screen (7.3, D127,
+// D130); "" when the list fits.
+func rowRange(isRow []bool, top, room int) string {
+	if len(isRow) <= room {
+		return ""
+	}
+	total, first, last, above, below := 0, 0, 0, false, false
+	for i, r := range isRow {
+		if !r {
+			continue
+		}
+		total++
+		switch {
+		case i < top:
+			above = true
+		case i >= top+room:
+			below = true
+		default:
+			if first == 0 {
+				first = total
+			}
+			last = total
+		}
+	}
+	if first == 0 {
+		return ""
+	}
+	arrows := ""
+	if above {
+		arrows += "↑"
+	}
+	if below {
+		arrows += "↓"
+	}
+	out := fmt.Sprintf("rows %d–%d of %d", first, last, total)
+	if arrows != "" {
+		out += " " + arrows
+	}
+	return out
 }
 
 // cells is the number of terminal cells s takes: its characters, without
