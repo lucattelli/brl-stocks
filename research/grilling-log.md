@@ -269,7 +269,7 @@ Open, from a review of the view on 2026-12-01 with the user's own watchlist (18 
   - Q134 — a row whose change value shows as zero but whose percent does not, in the digest (built: counted by the value, as the row's colour is).
   - Q135 — a group header wider than the screen (built: cut at the screen's edge like any line).
 - Asked in Round 25, from slice 6 increment 2 (PR on `slice6/2`):
-  - Q136 — whether the `—` of a not-found or no-data row is dim in the name and time columns (built: dim).
+  - Q136 — whether the `—` of a not-found or no-data row is dim (built: the name column's `—` dim, as the column is dim whatever it holds; the other `—` and `not found` plain).
 - Waiting on `plan-slice` (technical, in the spec's handover): how a test reads bold, dim, reverse video and yellow from the screen, and how it moves the 2 seconds of the price flash.
 - A fault to look at, not a question: on 2026-12-01 the view showed `source answer not understood: summary not updated` while all three summary entries had values.
 

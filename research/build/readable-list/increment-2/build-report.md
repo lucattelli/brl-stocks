@@ -26,7 +26,7 @@ The increment 1 failures from last time are gone. Nothing in the design turned o
 ## Coordinator's check and sorting
 
 - No test file changed between the tests' commit and the build; gofmt and vet clean; the suite twice under the race detector: in the PR.
-- **Dim `—` in a not-found or no-data row's name and time columns:** a choice the spec does not make (S16.20 and S16.21 name a row with a quote). The builder's choice is also the coordinator's recommendation, since 7.3 dims the columns whatever they hold: Q136, built as recommended.
+- **Dim `—` in a not-found or no-data row:** a choice the spec does not make (S16.20 and S16.21 name a row with a quote). Q136. The verifier saw the name column's `—` dim and the time column's plain; Q136 is worded to what is built.
 - **`ESC[m` from the real renderer:** the boundary's frames carry `ESC[0m` (design, "Styling"); what the library writes to a real terminal is verification's, read through the terminal emulator. No change.
 - **The status line's width counted without SGR codes:** a fault the dots would have caused (D95's rule counts cells); fixed by the builder in this increment.
 - **Failing verification checks:** each reads the old status line without dots (D127). For the verifier to bring up to date.
