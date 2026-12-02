@@ -1097,3 +1097,45 @@ Not verified from outside, for these: the look on the user's own terminal.
 Hand check: in the view of the hand check above, press `g`, `s`, `g` and watch
 the headers go and come back, the mark move in the column header and
 `no groups` in the status line.
+
+## Movers, slice 7 increment 2: the size of the change and the price flash (`movers_increment2_verify_test.go`)
+
+The criteria S16.7 to S16.9, S16.27, S13.28, S1.26 to S1.28, S1.37, S1.38 and
+S2.11 through the real build. Bold, dim and reverse video are read from the
+emulator's cells. The flash runs on the real clock: interval 10 s, the screen
+sampled every 25 ms, "that refresh" timed by the stand-in's answer to the
+row's request. Run of 2026-12-02: this file about 55 s (in parallel); 5
+top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyMovers2 -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S16.7 | `TestVerifyMovers2_SizeOfChange/S16_7` | BBDC4 103/100: `+3,00 +3,00%`, every cell bold (and green) |
+| S16.8 | `.../S16_8` | GOOG 99.76/100: `-0.24 -0.24%`, dim (and red) |
+| S16.9 | `.../S16_9` | AMZN `+0.25 +0.25%` and WEGE3 `+0,25 +0,25%`: plain |
+| S16.27 | `.../S16_27` | ABEV3 102.996/100: `+3,00 +3,00%`, bold |
+| S13.28 | `TestVerifyMovers2_S13_28_PrintPlain` | `print` on a terminal, PETR4 +5%, VALE3 +0.10%: no cell with an attribute, no SGR 1, 2 or 7 in the output; colour present (control) |
+| S1.28 | `TestVerifyMovers2_PriceFlash/S1_28` | No cache: 118 samples over 3 s from the first quote, none in reverse video |
+| S1.26 | `.../S1_26` | The stand-in switched to 38.50: `38,50` first seen 21 ms after the answer, in reverse video |
+| S1.38 | `.../S1_38` | `R$` never in reverse video during the flash |
+| S1.27 | `.../S1_27` | Last sample in reverse video 2.009 s after the answer; asserted none after 2 s + 250 ms |
+| S2.11 | `.../S2_11` | The Ibovespa changed to `159.000` in the same refresh; no summary cell in reverse video |
+| S1.37 | `TestVerifyMovers2_S1_37_CacheThenFirstAnswer` | `print` leaves 38,42; 12 s later the view starts, answers held 500 ms bring 38.50: `38,42` at +26 ms, `38,50` at +535 ms, never in reverse video |
+
+Outside the criteria (`TestVerifyMovers2_FlashObservations`, and the
+size-of-change check): -3.00% is bold and +0.24% dim, as 7.3 says; a not-found
+row has no bold; the summary line (Ibovespa +3.16%, USD/BRL +0.05%) has no
+bold or dim. A stale row that recovers with a new price flashes (2.0 s). Sorted
+by change, a row whose price drops moves to the bottom and flashes there. A
+resize to 80 x 30 during a flash does not end or restart it (2.0 s in all).
+With 20 tickers whose prices all change, all 20 prices are in reverse video at
+once.
+
+Not verified from outside, for these: how bold, dim and reverse video look in
+the user's own terminal (some draw bold as a bright colour). Hand check: in the
+view of the hand check above with `refresh_seconds = 10`, change a price with
+`curl -X POST -d '{"quotes":{"PETR4.SA":{"price":38.5}}}' http://127.0.0.1:18765/_control`
+and watch the number (not `R$`) turn reverse for about 2 seconds.
