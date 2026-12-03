@@ -517,12 +517,12 @@ func TestS3_6_NoPriceIsConverted(t *testing.T) {
 
 // isRowLine reports whether the first word of line is one of the tickers.
 func isRowLine(line string, tickers ...string) bool {
-	f := strings.Fields(line)
-	if len(f) == 0 {
+	w := rowWord(line)
+	if w == "" {
 		return false
 	}
 	for _, tk := range tickers {
-		if f[0] == tk {
+		if w == tk {
 			return true
 		}
 	}

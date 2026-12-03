@@ -257,81 +257,72 @@ func topLine(s screen) string {
 	return strings.Fields(b[0])[0]
 }
 
-// S9.6 [view] Given more rows than fit the screen, when the down arrow or `j`
-// is pressed, then the list scrolls down by one screen line, whether that line
-// holds a row or a group header. S9.7 ... a scrolled list, when the up arrow
-// or `k` is pressed, then the list scrolls up by one screen line, whether that
-// line holds a row or a group header. 25 tickers in two groups (and two
-// outside groups) on 120 x 15.
-//
-// Interim behaviour: D121 rewords S9.6 and S9.7 for the cursor row (`▸`),
-// built in slice 9; until then the keys scroll by one screen line (D93, D92),
-// and since D127 the blank line above a group header is a screen line of the
-// list like any other. Slice 9 replaces this check with the cursor (D121).
-// Screen lines under the column header: PETR4, AAPL, (blank), Brasil (...),
-// BBDC4, (blank), Outros (...), ABEV3, ...
+// S9.6 [view] Given the cursor on a row that is not the last, when the down
+// arrow or `j` is pressed, then the cursor is on the next row below. (D32,
+// D121)
+// S9.7 [view] Given the cursor on a row that is not the first, when the up
+// arrow or `k` is pressed, then the cursor is on the next row above. (D32,
+// D121)
+// Changed in slice 9 for D121 and D128: the keys move the cursor row by row,
+// passing over group headers, and the list scrolls only to keep the cursor
+// row in sight; before (D93, D127), the keys scrolled the list by one screen
+// line, a header or its blank line included. 25 tickers: PETR4, AAPL outside
+// groups, Brasil (BBDC4), Outros (23); 120 x 15. Keys j, down, j, down, j,
+// then k, up, k, up, k; after each, the cursor's row and that it is on screen.
 func TestVerifyView_S9_6_7_ScrollByScreenLine(t *testing.T) {
 	t.Parallel()
 	cfg, _ := scrollConfig()
-	lines := scrollScreenLines()
 	e := newEnv(t, "S9.6, S9.7 (view; 25 rows, two group headers, 15 lines)", cfg.String())
 	v := e.openViewSized(viewCols, 15, nil)
 	s0, _ := v.waitStable("the first rows with a price and the status line", 10*time.Second, 300*time.Millisecond, func(s screen) bool {
 		return topLine(s) == "PETR4" && rowsShown([]string{"PETR4", "AAPL"})(s) && strings.Contains(statusLine(s), "sort:")
 	})
-	v.logScreen("SCREEN BEFORE SCROLLING", s0, nil)
+	v.logScreen("SCREEN BEFORE THE KEYS", s0, nil)
 	type step struct {
-		key       string
-		want      int // index in lines of the expected top line
-		s         screen
-		changed   bool
-		secondWas string // the second line under the header before the key
+		key  string
+		want string
+		s    screen
 	}
 	var steps []step
 	keys := []struct {
 		name string
 		b    func() []byte
-		want int
+		want string
 	}{
-		{"j", func() []byte { return []byte("j") }, 1},
-		{"down arrow", func() []byte { return v.arrow('B') }, 2}, // the blank line above Brasil
-		{"j", func() []byte { return []byte("j") }, 3},           // the header Brasil
-		{"down arrow", func() []byte { return v.arrow('B') }, 4}, // a row: BBDC4
-		{"j", func() []byte { return []byte("j") }, 5},           // the blank line above Outros
-		{"k", func() []byte { return []byte("k") }, 4},           // back onto BBDC4
-		{"up arrow", func() []byte { return v.arrow('A') }, 3},   // the header Brasil
-		{"k", func() []byte { return []byte("k") }, 2},           // the blank line
-		{"up arrow", func() []byte { return v.arrow('A') }, 1},
-		{"k", func() []byte { return []byte("k") }, 0},
+		{"j", func() []byte { return []byte("j") }, "AAPL"},
+		{"down arrow", func() []byte { return v.arrow('B') }, fillers[0]}, // over the header Brasil
+		{"j", func() []byte { return []byte("j") }, fillers[1]},           // over the header Outros
+		{"down arrow", func() []byte { return v.arrow('B') }, fillers[2]},
+		{"j", func() []byte { return []byte("j") }, fillers[3]},
+		{"k", func() []byte { return []byte("k") }, fillers[2]},
+		{"up arrow", func() []byte { return v.arrow('A') }, fillers[1]},
+		{"k", func() []byte { return []byte("k") }, fillers[0]},     // over the header Outros
+		{"up arrow", func() []byte { return v.arrow('A') }, "AAPL"}, // over the header Brasil
+		{"k", func() []byte { return []byte("k") }, "PETR4"},
 	}
-	prev := s0
 	for _, k := range keys {
-		second := screenLineUnder(prev, 1)
-		s, ch := v.pressAndSettle(k.b(), k.name)
+		s, _ := v.pressAndSettle(k.b(), k.name)
 		v.logScreen("SCREEN AFTER "+k.name, s, nil)
-		steps = append(steps, step{k.name, k.want, s, ch, second})
-		prev = s
+		steps = append(steps, step{k.name, k.want, s})
 	}
 	r := v.quit([]byte("q"), "q")
 	check := func(id, text string, from, to int) {
 		crit(e, id, text, func(c *ck) {
 			for i := from; i < to; i++ {
 				st := steps[i]
-				if got := screenLineUnder(st.s, 0); got != lines[st.want] {
-					c.failf("after %s (#%d): want %q at the top under the column header, got %q", st.key, i+1, lines[st.want], got)
+				got := cursorOn(st.s)
+				c.notef("after %s: cursor on %s, top %q", st.key, got, topLine(st.s))
+				if got != st.want {
+					c.failf("after %s (#%d): cursor on %s, want %s", st.key, i+1, got, st.want)
 				}
-				if id == "S9.6" && screenLineUnder(st.s, 0) != st.secondWas {
-					c.failf("after %s (#%d): the line that was second (%q) is not at the top (%q)", st.key, i+1, st.secondWas, screenLineUnder(st.s, 0))
-				}
-				c.notef("after %s: top %q", st.key, screenLineUnder(st.s, 0))
 			}
 			if r.exit != 0 {
 				c.failf("exit %d", r.exit)
 			}
 		})
 	}
-	check("S9.6", "down arrow and `j` scroll down by one screen line: row, group header or the blank line above it (D93, D127)", 0, 5)
-	check("S9.7", "up arrow and `k` scroll up by one screen line: row, group header or the blank line above it (D93, D127)", 5, 10)
+	check("S9.6", "down arrow and `j`: the cursor on the next row below, over group headers", 0, 5)
+	check("S9.7", "up arrow and `k`: the cursor on the next row above, over group headers", 5, 10)
 }
 
 // scrollScreenLines is the list of scrollConfig as screen lines under the
@@ -349,7 +340,7 @@ func screenLineUnder(s screen, n int) string {
 			if i+1+n >= len(s.lines) {
 				return ""
 			}
-			if f := strings.Fields(s.lines[i+1+n]); len(f) > 0 {
+			if f := strings.Fields(noCursor(s.lines[i+1+n])); len(f) > 0 {
 				return f[0]
 			}
 			return "(blank)"
@@ -375,8 +366,11 @@ func TestVerifyView_S9_11_LeftRightDoNothing(t *testing.T) {
 	v.waitStable("the first rows with a price", 10*time.Second, 300*time.Millisecond, func(s screen) bool {
 		return topLine(s) == "PETR4" && rowsShown([]string{"PETR4", "AAPL"})(s) && strings.Contains(statusLine(s), "sort:")
 	})
+	// Changed in slice 9 for D121: the keys move the cursor, and the list
+	// scrolls once the cursor passes the last row on screen; before, three `j`
+	// scrolled it by three lines.
 	var s0 screen
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 15 && topLine(s0) != "AAPL"; i++ {
 		s0, _ = v.pressAndSettle([]byte("j"), "j")
 	}
 	s0, _ = v.waitStable("settled after scrolling", 3*time.Second, 500*time.Millisecond, func(screen) bool { return true })

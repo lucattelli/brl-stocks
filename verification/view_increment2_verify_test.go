@@ -31,7 +31,7 @@ func viewBody(s screen) []string {
 	var out []string
 	for i := hdr + 1; i < last; i++ {
 		if strings.TrimSpace(s.lines[i]) != "" {
-			out = append(out, strings.TrimSpace(s.lines[i]))
+			out = append(out, strings.TrimSpace(noCursor(s.lines[i])))
 		}
 	}
 	return out

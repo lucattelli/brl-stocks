@@ -64,21 +64,39 @@ func (s screen) trimmed() string { return strings.TrimRight(s.text(), "\n ") }
 
 func (s screen) contains(sub string) bool { return strings.Contains(s.text(), sub) }
 
-// rowLine returns the screen lines whose first word is the ticker.
+// cursorMark is the mark of the cursor row (D121), in the first cell of the
+// row's margin (D130).
+const cursorMark = "▸"
+
+// noCursor returns the line with the cursor mark replaced by a space, so that
+// the cursor row reads like any other (same cells, the ticker its first word).
+// Changed in slice 9 for D121 and D130: before, a row's first word was its
+// ticker on every line.
+func noCursor(l string) string {
+	if t := strings.TrimLeft(l, " "); strings.HasPrefix(t, cursorMark) {
+		i := len(l) - len(t)
+		return l[:i] + " " + t[len(cursorMark):]
+	}
+	return l
+}
+
+// rowLine returns the screen lines whose first word is the ticker (the cursor
+// mark read as a space).
 func (s screen) rowLines(ticker string) []string {
 	var got []string
 	for _, l := range s.lines {
-		if f := strings.Fields(l); len(f) > 0 && f[0] == ticker {
-			got = append(got, l)
+		if f := strings.Fields(noCursor(l)); len(f) > 0 && f[0] == ticker {
+			got = append(got, noCursor(l))
 		}
 	}
 	return got
 }
 
-// lineOf returns the index of the first line whose first word is the ticker.
+// lineOf returns the index of the first line whose first word is the ticker
+// (the cursor mark read as a space).
 func (s screen) lineOf(ticker string) int {
 	for i, l := range s.lines {
-		if f := strings.Fields(l); len(f) > 0 && f[0] == ticker {
+		if f := strings.Fields(noCursor(l)); len(f) > 0 && f[0] == ticker {
 			return i
 		}
 	}
