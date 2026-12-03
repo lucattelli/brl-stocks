@@ -131,22 +131,6 @@ func TestS5_4_View_ClosedUSRowsShowTheLastClose(t *testing.T) {
 	assertRowHas(t, f, "MSFT", "US$ 512.30")
 }
 
-// S5.5 Given the US market is closed and B3 is open, when the view is drawn,
-// then the status line reads `B3 open · US closed`. (D15, D47)
-func TestS5_5_View_StatusLineB3OpenUSClosed(t *testing.T) {
-	// Given
-	w := newWorld(t, onlyB3Open, plainConfig)
-	loadQuotes(w.src, w.now, false)
-
-	// When
-	f := openView(t, w, viewOpts{}).settled().text()
-
-	// Then: the status line holds the market states (it also holds the sort)
-	if _, st := statusLine(t, f); !strings.Contains(st, "B3 open · US closed") {
-		t.Errorf("the status line reads %q, want it to read `B3 open · US closed`:\n%s", st, f)
-	}
-}
-
 // S5.6 Given a closed market whose rows were last fetched, with success, two
 // days ago, when the view is drawn, then those rows carry no stale mark.
 // (D40)

@@ -26,6 +26,13 @@ func statusLine(s screen) string {
 	return ""
 }
 
+// marketText is the status line without the market dots of D127 (`● ` and
+// `○ ` before each market's state), for the checks that read the states only:
+// `● B3 open · ○ US closed ...` reads `B3 open · US closed ...`.
+func marketText(st string) string {
+	return strings.NewReplacer("● ", "", "○ ", "").Replace(st)
+}
+
 // errorLines are the screen lines that start with one of the four causes.
 func errorLines(s screen) []string { return causeLines(s.text()) }
 
@@ -91,8 +98,10 @@ func TestVerifyView_S5_4_5_USClosed(t *testing.T) {
 			}
 		}
 	})
-	crit(e, "S5.5", "the status line reads `B3 open · US closed`", func(c *ck) {
-		if st := statusLine(s); !strings.HasPrefix(st, "B3 open · US closed") {
+	// Reworded by D127 (2026-12-01): a dot before each market's state; before,
+	// `B3 open · US closed`.
+	crit(e, "S5.5", "the status line starts with `● B3 open · ○ US closed`", func(c *ck) {
+		if st := statusLine(s); !strings.HasPrefix(st, "● B3 open · ○ US closed") {
 			c.failf("status line %q", st)
 		} else {
 			c.notef("status line %q", st)
@@ -221,7 +230,7 @@ func TestVerifyView_S5_12_FailedBeforeCloseStaysStale(t *testing.T) {
 		return rowsShown(tickers)(s) && strings.Contains(statusLine(s), "B3 closed")
 	})
 	crit(e, "S5.12", "a row whose last fetch failed before the close is still stale after it", func(c *ck) {
-		if st := statusLine(s); !strings.HasPrefix(st, "B3 closed · US closed") {
+		if st := statusLine(s); !strings.HasPrefix(marketText(st), "B3 closed · US closed") {
 			c.failf("set-up: want the markets closed, status line %q", st)
 		}
 		for _, tk := range tickers {

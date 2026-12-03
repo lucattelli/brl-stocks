@@ -835,8 +835,9 @@ func TestS5_4_ViewOpen_USClosesRowsShowTheLastClose(t *testing.T) {
 	assertRowHas(t, f.text(), "MSFT", "US$ 515.55")
 }
 
-// S5.5 Given the US market is closed and B3 is open, when the view is drawn,
-// then the status line reads `B3 open · US closed`. (D15, D47)
+// S5.5 [view] Given the US market is closed and B3 is open, when the view is
+// drawn, then the status line starts with `● B3 open · ○ US closed`. On
+// `print`: S13.14. (D15, D47, D127)
 func TestS5_5_ViewOpen_USClosesWhileB3IsOpen(t *testing.T) {
 	// Given: Friday 27 November 2026, the day after Thanksgiving: the US
 	// session ends early, at 18:00 UTC; B3 is open until 20:00 UTC. The view
@@ -863,15 +864,15 @@ func TestS5_5_ViewOpen_USClosesWhileB3IsOpen(t *testing.T) {
 		}
 	})
 	f := v.settled(viewGuard)
-	if st := marketStates(t, f); !strings.Contains(st, "B3 open · US open") {
-		t.Fatalf("given not established: at 17:50 UTC the status line does not read `B3 open · US open`: %q", st)
+	if st := marketStates(t, f); !strings.HasPrefix(st, "● B3 open · ● US open") {
+		t.Fatalf("given not established: at 17:50 UTC the status line does not start with `● B3 open · ● US open`: %q", st)
 	}
 
 	// When and then: 10 minutes after the US close, and 40 minutes after it
 	for _, step := range []time.Duration{20 * time.Minute, 30 * time.Minute} {
 		f = v.elapse(step)
-		if st := marketStates(t, f); !strings.Contains(st, "B3 open · US closed") {
-			t.Errorf("at %v, after the US close, the status line reads %q, want it to read `B3 open · US closed`", f.f.Now.UTC(), st)
+		if st := marketStates(t, f); !strings.HasPrefix(st, "● B3 open · ○ US closed") {
+			t.Errorf("at %v, after the US close, the status line reads %q, want it to start with `● B3 open · ○ US closed`", f.f.Now.UTC(), st)
 		}
 	}
 }

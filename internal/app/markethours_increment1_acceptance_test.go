@@ -375,8 +375,9 @@ func TestS5_17_View_AfterTheHolidayRowsRequestedAtTheNextOpen(t *testing.T) {
 // S5.5 and S5.7 shown again with a holiday in the way
 // ---------------------------------------------------------------------------
 
-// S5.5 Given the US market is closed and B3 is open, when the view is drawn,
-// then the status line reads `B3 open · US closed`. (D15, D47)
+// S5.5 [view] Given the US market is closed and B3 is open, when the view is
+// drawn, then the status line starts with `● B3 open · ○ US closed`. On
+// `print`: S13.14. (D15, D47, D127)
 func TestS5_5_Holiday_StatusLineB3OpenUSClosed(t *testing.T) {
 	// Given: Thursday, Thanksgiving, 17:00 UTC: B3 trades, the US does not
 	w, h := holidayWorld(t, thursday.Add(14*time.Hour))
@@ -387,8 +388,8 @@ func TestS5_5_Holiday_StatusLineB3OpenUSClosed(t *testing.T) {
 	f := v.elapseTo(thursday.Add(17 * time.Hour))
 
 	// Then
-	if st := marketStates(t, f); !strings.Contains(st, "B3 open · US closed") {
-		t.Errorf("on the US holiday, B3 open, the status line reads %q, want `B3 open · US closed`", st)
+	if st := marketStates(t, f); !strings.HasPrefix(st, "● B3 open · ○ US closed") {
+		t.Errorf("on the US holiday, B3 open, the status line reads %q, want it to start with `● B3 open · ○ US closed`", st)
 	}
 }
 

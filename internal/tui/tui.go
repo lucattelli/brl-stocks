@@ -352,17 +352,18 @@ func (m Model) layout() (head, list, foot []string) {
 	}
 	// One error line, the first of: config problem, block, failed fetches
 	// (7.3); render.Cause orders the last two.
+	// It is in the palette's yellow (D127).
 	if m.cfgProblem != "" {
-		foot = append(foot, m.cfgProblem)
+		foot = append(foot, render.Yellow(v, m.cfgProblem))
 	} else if c := render.Cause(v); c != "" {
-		foot = append(foot, c)
+		foot = append(foot, render.Yellow(v, c))
 	}
 	warnings := append([]string{}, m.o.Notes...)
 	if m.unwritable {
 		// Said once, in the status line, for as long as it holds (7.7, D60).
 		warnings = append(warnings, m.o.Unwritable)
 	}
-	markets := render.MarketLine(v)
+	markets := render.MarketStates(v)
 	if next := render.NextAttempt(v); next != "" {
 		markets += " · " + next // kept whole, like the market states (7.3)
 	}
@@ -375,10 +376,30 @@ func (m Model) layout() (head, list, foot []string) {
 // cut (D95).
 func (m Model) statusLine(markets string, warnings []string) string {
 	whole := strings.Join(append([]string{markets, "sort: " + m.sort.String()}, warnings...), " · ")
-	if m.width <= 0 || utf8.RuneCountInString(whole) <= m.width || len(warnings) == 0 {
+	if m.width <= 0 || cells(whole) <= m.width || len(warnings) == 0 {
 		return whole
 	}
 	return strings.Join(append([]string{markets}, warnings...), " · ")
+}
+
+// cells is the number of terminal cells s takes: its characters, without
+// its SGR codes (design: the view's test boundary, "Frames").
+func cells(s string) int {
+	n := 0
+	for i := 0; i < len(s); {
+		if s[i] == 0x1b && i+1 < len(s) && s[i+1] == '[' {
+			j := strings.IndexByte(s[i:], 'm')
+			if j < 0 {
+				break
+			}
+			i += j + 1
+			continue
+		}
+		_, size := utf8.DecodeRuneInString(s[i:])
+		i += size
+		n++
+	}
+	return n
 }
 
 // room is how many lines of the list fit on the screen.

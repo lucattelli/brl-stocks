@@ -637,24 +637,6 @@ func TestS5_4_ClosedUSRowsShowTheLastClose(t *testing.T) {
 	}
 }
 
-// S5.5 [view, print] Given the US market is closed and B3 is open, when the
-// view is drawn, then the status line reads `B3 open · US closed`. (D15, D47)
-// On print: the last line of the table reads it.
-func TestS5_5_StatusLineB3OpenUSClosed(t *testing.T) {
-	// Given
-	w := newWorld(t, onlyB3Open, plainConfig)
-	loadQuotes(w.src, w.now, false)
-
-	// When
-	r := w.runOK("print")
-
-	// Then
-	ls := lines(r.stdout)
-	if last := ls[len(ls)-1]; last != "B3 open · US closed" {
-		t.Errorf("last line reads %q, want %q", last, "B3 open · US closed")
-	}
-}
-
 // S5.6 [view, print] Given a closed market whose rows were last fetched, with
 // success, two days ago, when the view is drawn, then those rows carry no
 // stale mark. (D40)

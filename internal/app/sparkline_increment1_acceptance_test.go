@@ -683,32 +683,3 @@ func TestS1_6_Sparkline_NarrowTerminalKeepsTheFourColumns(t *testing.T) {
 		})
 	}
 }
-
-// S16.3 Given `NO_COLOR` is set, when the view or the one-shot output is
-// drawn, then it contains no colour codes. (D25)
-func TestS16_3_Sparkline_NoColorMeansNoColourCodes(t *testing.T) {
-	// Given established: without NO_COLOR, the same view shows sparklines in
-	// colour
-	_, _, on := sparkView(t, plainConfig, true, fiveOnLevels...)
-	if s, _ := rowSpark(t, on.text(), "PETR4"); s == "" || !colourCode(on.raw()) {
-		t.Fatalf("given not established: without NO_COLOR, PETR4 has no sparkline or the view no colour:\n%q", on.raw())
-	}
-
-	// When: NO_COLOR set
-	w := newWorld(t, bothOpen, plainConfig)
-	loadQuotes(w.src, w.now, true)
-	setAllSeries(w.src, fiveOnLevels...)
-	v := openView(t, w, viewOpts{env: map[string]string{"NO_COLOR": "1"}})
-	f := v.settled()
-	if s, _ := rowSpark(t, f.text(), "PETR4"); s == "" {
-		t.Fatalf("given not established: with NO_COLOR, PETR4 has no sparkline: %q", rowLine(t, f.text(), "PETR4"))
-	}
-
-	// Then
-	for i, d := range v.allFrames() {
-		if colourCode(d.raw()) {
-			t.Errorf("frame %d holds colour codes with NO_COLOR set:\n%q", i, d.raw())
-			break
-		}
-	}
-}

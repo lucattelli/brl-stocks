@@ -465,7 +465,7 @@ criteria pass. "Scaled" and "QR1" as above.
 
 | Criterion | Check | Note |
 |---|---|---|
-| S5.4, S5.5 | `TestVerifyView_S5_4_5_USClosed` | US closed 2 h ago: AAPL and MSFT show the close and its time, no stale mark; status line `B3 open · US closed · sort: file order` |
+| S5.4, S5.5 | `TestVerifyView_S5_4_5_USClosed` | US closed 2 h ago: AAPL and MSFT show the close and its time, no stale mark; status line `● B3 open · ○ US closed · sort: file order` (reworded by D127: dots before the states; before, `B3 open · US closed`) |
 | S5.6 | `TestVerifyView_S5_6_S6_7_S6_10_CachedAges/S5_6` | Scaled: the last successful fetch of the closed US rows was 25 s ago (more than two intervals of 10 s), not two days; the source holds its answers. No stale mark on the US rows |
 | S5.12 | `TestVerifyView_S5_12_FailedBeforeCloseStaysStale` | `open_end_unix` ends the session at +22 s; a view run at +12 s meets 503 (error line); a view run at +27 s with answers held reads `B3 closed · US closed` and every row is stale |
 | S6.1, S6.2, S6.3, S6.9 | `TestVerifyView_S6_1_2_3_9_FailedFetch/*/*/S6_1` ... `/S6_9` | Scaled: interval 10 s, cache 12 s old; status 503 and no connection. Last prices kept; every row `!12s` (± 2 s of the real age); one error line, e.g. `source unreachable: 5 rows not updated · next attempt 03:22` (20 with QR1); the count is the rows, not the summary entries. QR1 |
@@ -625,7 +625,7 @@ BRL_VERIFY_LONG=1 mise exec -- go test -tags verification ./verification/ -run T
 | S5.1 | `TestVerifyView_S5_1_S4_4_S8_3_Heartbeat/S5_1`; literal: `TestVerifySlow_View_S5_1_DefaultIntervalTenMinutes` (SLOW) | Scaled: `refresh_seconds = 10` for 100 s (ten intervals, as 10 min are ten default intervals), so "no `refresh_seconds`" is only in the SLOW check, not run yet. Empty cache; the fetch at start counts. 2026-11-25: 10 each for PETR4 and VALE3 (+0 s, +10.01 s ... +90.07 s) |
 | S5.2 | `TestVerifyView_S5_2_IntervalFromConfig`; literal: `TestVerifySlow_View_S5_2_Interval120TenMinutes` (SLOW) | Scaled: `refresh_seconds = 20` for 100 s (five intervals). 2026-11-25: 5 for every row (+0, +20 s ... +80 s) |
 | S5.3 | `TestVerifyView_S5_3_ClosedMarketNotRequested/S5_3` | Reworded by D111/D113 (2026-11-27): the US period ended more than 5 min ago; the stand-in's ended 6 min before every answer (before: closed 2 h ago, for "more than 30 minutes"). Scaled: 60 s in place of 10 min; `print` leaves a quote for every US row first; B3 open as control. 2026-11-25: AAPL, MSFT and ^GSPC 0; control PETR4 5 |
-| S5.4, S5.5 (shown again) | `TestVerifyView_S5_3_ClosedMarketNotRequested/S5_4`, `/S5_5` | After 60 s open: US rows show the close, no stale mark; `B3 open · US closed` |
+| S5.4, S5.5 (shown again) | `TestVerifyView_S5_3_ClosedMarketNotRequested/S5_4`, `/S5_5` | After 60 s open: US rows show the close, no stale mark; `● B3 open · ○ US closed` (D127; before, without the dots) |
 | S5.7 | `TestVerifyView_S5_7_NextSessionStarts` | B3's session starts 25 s after the view opens (`opens_at_unix`); last session the previous weekday. Skipped on a weekend (São Paulo). 2026-11-25: every B3 row first requested 0.4 s after the start (0.85 s in an earlier run); status line `B3 closed` then `B3 open`; no B3 request while closed |
 | S5.8 | `TestVerifyView_S5_8_RequestedAgainAfterClose/{ended_60min_ago,ended_99min_ago}/S5_8` | Reworded by D111 (2026-11-27): B3's period ended less than 100 min ago; the stand-in's ended 60 and 99 min before every answer, quote time at the close (before: closed 60 s ago with a quote time 10 min before the close). The second request at most 11 s after the first. 2026-11-27: every B3 row at +0, +10 s, +20 s in both |
 | S5.10 | `TestVerifyView_S5_10_IntervalFloor` | `refresh_seconds = 3`, 60 s: the shortest gap between two arrivals of one symbol at least 10 s (50 ms allowed), at most 7 per symbol. 2026-11-25: 6 per symbol, shortest gap 10.004 s; status line `... · refresh_seconds is below 10; using 10` |
@@ -947,3 +947,56 @@ Not verified from outside, for these: the look on the user's own terminal.
 Hand check: in the view of the hand check above (its config has a group),
 the header reads `Brasil (2) · 0▲ 1▼`, `Brasil` bold, `1▼` red, a blank line
 above it; `brl-stocks print | cat` shows the same header without colour.
+
+## Readable list, slice 6 increment 2: dim text, yellow and the market dots (`readable_increment2_verify_test.go`)
+
+The criteria S16.3 (view and `print`), S16.5, S16.14, S16.15, S16.19 to
+S16.21, S16.25, S5.5 and S5.18 through the real build. Attributes and colours
+are read from the terminal emulator's cells, never from the raw codes. One
+watchlist shows every kind of line: PETR4 (B3 open), AAPL (US closed 2 h ago),
+the group Brasil with VALE3, ITUB4, XXXX9 (404) and BBDC4 (503 with an empty
+cache: no data, and the error line). Run of 2026-12-02: this file about 3 s;
+3 top-level checks (S5.18 in two variants), all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyReadable2 -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S16.5 | `TestVerifyReadable2_View_DimYellowDots/S16_5` | Every letter of `TICKER NAME LAST CHANGE LOW HIGH TIME TODAY` dim |
+| S16.19 | `.../S16_19` | `R$` and `US$` of PETR4, AAPL, VALE3, ITUB4 dim; the price itself plain |
+| S16.20 | `.../S16_20` | The names of those four rows dim, at 120 columns |
+| S16.21 | `.../S16_21` | The `HH:MM` of those four rows dim (none stale) |
+| S16.14 | `.../S16_14` | `source unreachable: 1 row not updated · next attempt HH:MM`, every letter palette 3. "A failed refresh": the fetch at start, BBDC4 answered 503 |
+| S16.15 | `.../S16_15` | `●` before `B3 open` palette 2 |
+| S16.25 | `.../S16_25` | `○` before `US closed`: no colour, plain |
+| S5.5 | `.../S5_5` | Observed `● B3 open · ○ US closed · sort: file order` |
+| S5.18 | `TestVerifyReadable2_View_S5_18_Unknown/{status_503,no_connection}/S5_18` | `○ B3 unknown · ○ US unknown · sort: file order`; both `○` plain |
+| S16.3 | `TestVerifyReadable2_S16_3_NoColor/S16_3` | `NO_COLOR=1` with summary, column header, rows of both markets, group header, not-found and no-data rows, error line, status line with dots: no emulated cell has a colour or an attribute, no SGR colour code in the output, the text equals the control run's; `print` through a pipe (no escape at all) and on a terminal (no colour code, no styled cell). Control without `NO_COLOR`: styled cells in the view, colour codes from `print` on a terminal |
+
+Outside the criteria: in a not-found row and a no-data row only the `—` of
+the name column is dim; the ticker, `not found` and the other `—` are plain.
+The error line on a narrow terminal is cut at the screen's edge with no
+ellipsis, losing the time of the next attempt first (`source unreachable: 1
+row not updated ·` at 40 columns, `source unreachable:` at 20). The status
+line with dots is 42 cells (`● B3 open · ○ US closed · sort: file order`); at
+40 columns the sort is cut mid-word (`... · sort: file ord`) rather than left
+out (7.3 leaves the sort out whole), and at 20 columns the market states are
+cut (`● B3 open · ○ US clo`). Neither `updated HH:MM` nor `? help` is shown in
+this build. AAPL (US closed while B3 is open) is not dimmed (D120: other
+increments).
+
+Changed in the earlier checks for D127 (a dot before each market's state in the
+view's status line): the S5.5 checks (`TestVerifyView_S5_4_5_USClosed`,
+`TestVerifyView_S5_3_ClosedMarketNotRequested`) now want `● B3 open · ○ US
+closed`; the checks that read only the states (S5.1, S5.7, S5.8, S5.12, S5.14
+set-ups and assertions) read the status line through `marketText`, which
+drops the dots.
+
+Not verified from outside, for these: how dim and the palette's yellow look in
+the user's own terminal (some terminals draw dim as a colour, or not at all).
+Hand check: in the view of the hand check above, the column header, names,
+currency symbols and times are fainter; stop the stand-in and wait for the
+next refresh: the error line is yellow; `NO_COLOR=1 brl-stocks` shows none of
+it.
