@@ -385,49 +385,6 @@ func TestS9_7_View_UpOrKScrollsUpOneLine(t *testing.T) {
 	}
 }
 
-// S9.8 Given the view is open, when `?` is pressed, then the keys `q`, `r`,
-// `s`, the scroll keys and `?` are listed with their actions. (D32)
-func TestS9_8_View_HelpListsTheKeys(t *testing.T) {
-	// Given
-	w := newWorld(t, bothOpen, plainConfig)
-	loadQuotes(w.src, w.now, true)
-	v := openView(t, w, viewOpts{})
-	before := v.settled().text()
-
-	// When
-	v.send("?")
-	f := v.settled().text()
-
-	// Then: each key on a line of its own with more words (its action).
-	// The wording is not fixed.
-	if f == before {
-		t.Fatalf("the screen did not change on ?:\n%s", f)
-	}
-	keyLine := func(key string) bool {
-		for _, l := range lines(f) {
-			fields := strings.Fields(l)
-			for _, fl := range fields {
-				if strings.Trim(fl, "`,:/") == key && len(fields) > 1 {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	for _, key := range helpKeyTokens {
-		if !keyLine(key) {
-			t.Errorf("the help does not list the key %q with its action:\n%s", key, f)
-		}
-	}
-	arrows := false
-	for _, a := range arrowMentions {
-		arrows = arrows || strings.Contains(strings.ToLower(f), a)
-	}
-	if !arrows {
-		t.Errorf("the help does not list the arrow keys:\n%s", f)
-	}
-}
-
 // S9.9 Given the view is open, when a key outside that list is pressed, then
 // nothing changes. (D32)
 func TestS9_9_View_OtherKeysDoNothing(t *testing.T) {

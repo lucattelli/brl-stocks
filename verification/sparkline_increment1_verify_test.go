@@ -328,6 +328,11 @@ func TestVerifyView_S10_3_NoDetailOnKeys(t *testing.T) {
 			if t == "" || t == st {
 				continue
 			}
+			// The column header is not a new line: since D127 it carries the
+			// sort mark (`CHANGE ▼`, `TICKER ▲`) after `s`.
+			if f := strings.Fields(t); len(f) > 0 && f[0] == "TICKER" {
+				continue
+			}
 			if f := strings.Fields(t); len(f) > 0 {
 				isRow := false
 				for _, tk := range tickers {
