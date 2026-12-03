@@ -814,9 +814,9 @@ mise exec -- go test -tags verification ./verification/ -run 'TestVerifyView_(S1
 
 | Criterion | Check | Note |
 |---|---|---|
-| S10.1, S10.2, S10.4 to S10.7, S10.10 to S10.15, S10.17, S10.20 | `TestVerifyView_S10_SparklineShapes/S10_1` ... `/S10_20` | One screen: PETR4 (B3 open, 24 made-up rising prices): `▁▂▃▃▄▅▆▆▇█`, green, the row ends with it; AAPL (US closed 2 h ago) 10 to 19: `▁▂▃▃▄▅▆▆▇█`, red; VALE3 the same price 10 times: `▄▄▄▄▄▄▄▄▄▄`, no colour; ITUB4 4 prices: `▁▅▃█`; MSFT 25 prices, lowest first, highest last: `▁▃▃▃▄▃▃▄▄█`; BBDC4 no prices and XXXX9 not found: nothing in the column. Header `... TIME   TODAY`, TODAY at the sparklines' column |
+| S10.1, S10.2, S10.5 to S10.7, S10.10 to S10.15, S10.17, S10.20 (and S10.24 since slice 8) | `TestVerifyView_S10_SparklineShapes/S10_1` ... `/S10_20`, `/S10_24` | Changed for D125 (slice 8): the subtest that asserted 10 characters at 120 columns (S10.4) now asserts 20 for PETR4 and MSFT (S10.24); S10.4 itself is in `columns_increment1_verify_test.go`. Before: One screen: PETR4 (B3 open, 24 made-up rising prices): `▁▂▃▃▄▅▆▆▇█`, green, the row ends with it; AAPL (US closed 2 h ago) 10 to 19: `▁▂▃▃▄▅▆▆▇█`, red; VALE3 the same price 10 times: `▄▄▄▄▄▄▄▄▄▄`, no colour; ITUB4 4 prices: `▁▅▃█`; MSFT 25 prices, lowest first, highest last: `▁▃▃▃▄▃▃▄▄█`; BBDC4 no prices and XXXX9 not found: nothing in the column. Header `... TIME   TODAY`, TODAY at the sparklines' column |
 | S10.3 | `TestVerifyView_S10_3_NoDetailOnKeys` | `r`, `s` three times, down, up, `j`, `k`, then `?` and `x`: no line that is not a row appears beyond those already there (the status line's sort aside; since D127 also the column header, whose sort mark `CHANGE ▼` / `TICKER ▲` changes with `s`: changed in slice 7) |
-| S10.8, S10.21 | `TestVerifyView_S10_8_21_OneCellNarrower` | Widest line at 120 columns: 87 cells. At 86 (resized and started): no sparkline, no `TODAY`; at 87 both (control); resized back to 120: sparklines back |
+| S10.8, S10.21 | `TestVerifyView_S10_8_21_OneCellNarrower` | Changed for D125 and D118 (slice 8): narrowed one column at a time from 120 until the sparkline goes; the layout before it (10-character sparkline, name of 12, no low and high) must take exactly that width; one less (resized and started): no sparkline, no `TODAY`; resized back to 120: sparklines back. Before: one cell narrower than the widest line at 120 columns (87) dropped the sparkline at once |
 | S10.9 | `TestVerifyView_S10_9_OutsideTheSession` | AAPL (closed): 1000 and 5 before the session, 0.01 and 900 after; PETR4 (open): 1000 and 0.01 before; MSFT 0.01 after; every session 10 to 19: all read `▁▂▃▃▄▅▆▆▇█` |
 | S10.16 | `TestVerifyView_S10_16_NoDataYet` | Empty cache, answers held: each row its ticker and 7 `—`, nothing after the time's `—` |
 | S10.18 | `TestVerifyView_S10_18_StaleKeepsSparkline` | Interval 10 s; 503 after the first fetch: PETR4 `!10s` with the same `▁▂▃▃▄▅▆▆▇█`, and every row's line unchanged |
@@ -1139,3 +1139,55 @@ the user's own terminal (some draw bold as a bright colour). Hand check: in the
 view of the hand check above with `refresh_seconds = 10`, change a price with
 `curl -X POST -d '{"quotes":{"PETR4.SA":{"price":38.5}}}' http://127.0.0.1:18765/_control`
 and watch the number (not `R$`) turn reverse for about 2 seconds.
+
+## Columns and width, slice 8 increment 1: the drop order and the sparkline's width (`columns_increment1_verify_test.go`)
+
+The criteria S1.17, S1.20, S1.21, S1.31, S1.32, S10.4, S10.8, S10.21, S10.24,
+S10.25 and S10.27 through the real build, with the stand-in's series of 24
+prices; LONG3 named with 24 characters (`Companhia Exemplo Testes`), ITUB4 a
+series of 15. One view is resized from 160 to 20 columns one column at a time
+(and back up); each layout's width is its widest row or column-header line;
+each criterion's interval comes from those widths, checked on the resized view
+and on views started at its ends. Run of 2026-12-02: this file about 30 s; 2
+top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyColumns -v
+```
+
+Layouts observed (LONG3's row), each from the width it takes down to one more
+than the next: name 24, sparkline 20 (110 columns and wider); sparkline 10
+(100 to 109); name `Companhia E…` (88 to 99); no day low and high (68 to 87);
+no sparkline and no `TODAY` (56 to 67); no name (42 to 55); no change value
+(34 to 41). Below 34 the rows are cut (`... +0,01%  04:3`). The range bar is
+drawn at no width in this build (D119, D124: not in this increment), so "the
+rows without the range bar" are the rows of the 88-column layout.
+
+| Criterion | Check | Note |
+|---|---|---|
+| S10.24 | `TestVerifyColumns_DropOrderAndSparkline/S10_24` | 110 to 160 columns: 20 characters |
+| S10.25 | `.../S10_25` | 109: `Companhia Exemplo Testes` whole (the sparkline is 10) |
+| S10.4 | `.../S10_4` | 100 to 109: 10 characters |
+| S1.17 | `.../S1_17` | 99: `Companhia E…` |
+| S1.20, S1.31 | `.../S1_20`, `/S1_31` | 68 to 87: no day low or high in any row, a sparkline |
+| S10.8, S10.21 | `.../S10_8`, `/S10_21` | 56 to 67: no sparkline in any row, no `TODAY` |
+| S1.21, S1.32 | `.../S1_21`, `/S1_32` | 42 to 55: no name in any row, the change value |
+| S10.27 | `.../S10_27` | ITUB4 with 15 prices: 15 characters at 110 to 160 |
+
+Asserted outside the criteria (`.../drop_order,_every_width_160_to_20`): the
+layouts come in the order of 7.3, each gives way exactly one column below its
+own width, and resizing back up to 40, 60, 80, 100, 120 and 160 gives the
+layout seen on the way down. Recorded (`TestVerifyColumns_Observations`): with
+names of 12 or fewer the name step does not occur (sparkline 10 at 92, low and
+high gone at 82, sparkline at 66, name at 54, change value at 40); with 20
+tickers every row has the same columns at 160 and 90; a cache written by the
+build before this increment (commit `a8f6b1c`, built from `git archive` into a
+temporary folder), read with the source stopped, draws 10 characters at 160
+columns for every row (ITUB4 too, whose source series has 15), as if the old
+cache kept 10 prices, fewer prices than
+characters take one each.
+
+Not verified from outside, for these: the look on the user's own terminal.
+Hand check: in the view of the hand check above, narrow the window slowly from
+about 120 columns and watch the sparkline halve, the name shorten to 12 with
+`…`, the low and high go, then the sparkline, the name and the change value.

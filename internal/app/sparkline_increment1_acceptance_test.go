@@ -276,17 +276,6 @@ func TestS10_3_View_NoKeyOpensAnAlertDetailOrNews(t *testing.T) {
 	}
 }
 
-// S10.4 Given a row whose series has more than 10 prices, when the view is
-// drawn at full width, then its sparkline is 10 characters wide. (D50)
-func TestS10_4_View_LongSeriesIsTenWide(t *testing.T) {
-	_, _, d := sparkView(t, plainConfig, true, seq(10, 0.5, 25)...)
-	for _, tk := range []string{"PETR4", "VALE3", "AAPL"} {
-		if s, _ := rowSpark(t, d.text(), tk); utf8.RuneCountInString(s) != 10 {
-			t.Errorf("row %s, its series 25 prices, has a sparkline %d characters wide, want 10: %q", tk, utf8.RuneCountInString(s), rowLine(t, d.text(), tk))
-		}
-	}
-}
-
 // sparkColours is the colour in force on every character of a row's
 // sparkline, on the raw frame.
 func sparkColours(t *testing.T, d drawn, ticker string) []string {
@@ -338,47 +327,6 @@ func TestS10_7_View_FlatDaySparklineHasNoColour(t *testing.T) {
 			t.Errorf("VALE3's sparkline, its day change zero, is in colour %q, want none: %q", c, rowOnTerminal(t, d.raw(), "VALE3"))
 			break
 		}
-	}
-}
-
-// narrowedByOne opens the view at full width, measures the widest row with
-// its sparkline, and resizes the terminal to one cell less.
-func narrowedByOne(t *testing.T, config string, tickers []string, load func(src *fakeSource, now time.Time)) (wide, narrow drawn) {
-	t.Helper()
-	w := newWorld(t, bothOpen, config)
-	load(w.src, w.now)
-	setAllSeries(w.src, fiveOnLevels...)
-	v := openView(t, w, viewOpts{})
-	wide = v.settled()
-	for _, tk := range tickers {
-		if s, _ := rowSpark(t, wide.text(), tk); s == "" {
-			t.Fatalf("given not established: at full width row %s has no sparkline: %q", tk, rowLine(t, wide.text(), tk))
-		}
-	}
-	v.resize(widestRow(wide.text(), tickers...)-1, viewHeight)
-	return wide, v.settled()
-}
-
-// S10.8 Given a terminal one cell narrower than the widest row with its
-// sparkline, when the view is drawn, then no row has a sparkline. (D50)
-func TestS10_8_View_OneCellNarrowerDropsTheSparkline(t *testing.T) {
-	for _, c := range []struct {
-		name, config string
-		tickers      []string
-		load         func(src *fakeSource, now time.Time)
-	}{
-		{"criterion", plainConfig, []string{"PETR4", "VALE3", "AAPL"}, func(src *fakeSource, now time.Time) { loadQuotes(src, now, true) }},
-		{"20 tickers", twentyConfig(), twentyTickers(), func(src *fakeSource, now time.Time) { loadTwenty(src, now) }},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			_, d := narrowedByOne(t, c.config, c.tickers, c.load)
-			for _, tk := range c.tickers {
-				line := rowLine(t, d.text(), tk)
-				if strings.ContainsAny(line, sparkBlocks) {
-					t.Errorf("row %s still has a sparkline %d cells wide: %q", tk, d.f.Width, line)
-				}
-			}
-		})
 	}
 }
 
@@ -602,16 +550,6 @@ func TestS10_20_View_ColumnHeadedToday(t *testing.T) {
 	}
 	if at := utf8.RuneCountInString(h[:i]); at != col {
 		t.Errorf("TODAY starts at cell %d of the header, the sparkline at cell %d: %q", at, col, h)
-	}
-}
-
-// S10.21 Given a terminal one cell narrower than the widest row with its
-// sparkline, when the view is drawn, then the column header has no `TODAY`.
-// (D50, D107)
-func TestS10_21_View_OneCellNarrowerDropsToday(t *testing.T) {
-	_, d := narrowedByOne(t, plainConfig, []string{"PETR4", "VALE3", "AAPL"}, func(src *fakeSource, now time.Time) { loadQuotes(src, now, true) })
-	if h := headerLine(t, d.text()); strings.Contains(h, "TODAY") {
-		t.Errorf("at %d cells, one narrower than the widest row, the header still has TODAY: %q", d.f.Width, h)
 	}
 }
 

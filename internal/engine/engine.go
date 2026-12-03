@@ -18,7 +18,7 @@ import (
 const (
 	workers        = 8               // requests in parallel (design C16, a guess)
 	requestTimeout = 5 * time.Second // per request (design C16, a guess)
-	seriesPoints   = 10              // the sparkline's width (D50)
+	seriesPoints   = 20              // the sparkline's widest (D125, D134)
 )
 
 // Engine combines the source, the files and the clock.

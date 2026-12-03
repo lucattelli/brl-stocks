@@ -494,45 +494,72 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 		text  string
 		in    market.Instrument
 	}
-	lines := []line{{cells: header}}
-	groups := v.Cfg.Groups
-	if v.NoGroups {
-		var all []market.Instrument
+	var rows []line // the lines under the column header, at a layout's widths
+	{
+		lines := []line{}
+		groups := v.Cfg.Groups
+		if v.NoGroups {
+			var all []market.Instrument
+			for _, g := range groups {
+				all = append(all, g.Tickers...)
+			}
+			groups = []config.Group{{Tickers: all}}
+		}
 		for _, g := range groups {
-			all = append(all, g.Tickers...)
-		}
-		groups = []config.Group{{Tickers: all}}
-	}
-	for _, g := range groups {
-		rows := v.sorted(g.Tickers)
-		if g.Name != "" {
-			// A blank line above each group header, except when it is the
-			// first line of the list (D127).
-			if len(lines) > 1 {
-				lines = append(lines, line{})
+			members := v.sorted(g.Tickers)
+			if g.Name != "" {
+				// A blank line above each group header, except when it is the
+				// first line of the list (D127).
+				if len(lines) > 0 {
+					lines = append(lines, line{})
+				}
+				lines = append(lines, line{text: v.groupHeader(g.Name, members)})
 			}
-			lines = append(lines, line{text: v.groupHeader(g.Name, rows)})
-		}
-		for _, in := range rows {
-			lines = append(lines, line{cells: v.row(in), in: in})
-		}
-	}
-	width := make([]int, len(header))
-	for _, l := range lines {
-		for i, c := range l.cells {
-			if n := utf8.RuneCountInString(c); n > width[i] {
-				width[i] = n
+			for _, in := range members {
+				lines = append(lines, line{in: in})
 			}
 		}
+		rows = lines
 	}
-	// A narrow screen drops columns in this order: sparkline, day low and
-	// high, name, day change value; ticker, last price, percent and time
-	// always remain (D50).
-	shown := make([]bool, len(header))
-	for i := range shown {
-		shown[i] = true
+	// The layouts, widest first. As the width shrinks, the sparkline goes
+	// from 20 characters to 10 (D125), the name column to 12 in one step
+	// (D118, D131), then the day low and high, the sparkline, the name and
+	// the change value are dropped, in that order; ticker, last price,
+	// percent and quote time always remain (D118). The table has no width
+	// and keeps the first (7.4, D115).
+	type layout struct {
+		name, spark int
+		drop        []int
 	}
-	total := func() int {
+	layouts := []layout{{nameWidth, 20, nil}, {nameWidth, 10, nil}, {12, 10, nil}, {12, 10, []int{5, 6}},
+		{12, 10, []int{5, 6, 8}}, {12, 10, []int{5, 6, 8, 1}}, {12, 10, []int{5, 6, 8, 1, 3}}}
+	if !v.Sparkline {
+		layouts = []layout{{nameWidth, 0, nil}, {12, 0, nil}, {12, 0, []int{5, 6}},
+			{12, 0, []int{5, 6, 1}}, {12, 0, []int{5, 6, 1, 3}}}
+	}
+	var width []int
+	var shown []bool
+	for _, lay := range layouts {
+		for i := range rows {
+			if rows[i].in.Symbol != "" {
+				rows[i].cells = v.row(rows[i].in, lay.name, lay.spark)
+			}
+		}
+		width = make([]int, len(header))
+		for _, l := range append([]line{{cells: header}}, rows...) {
+			for i, c := range l.cells {
+				if n := utf8.RuneCountInString(c); n > width[i] {
+					width[i] = n
+				}
+			}
+		}
+		shown = make([]bool, len(header))
+		for i := range shown {
+			shown[i] = true
+		}
+		for _, i := range lay.drop {
+			shown[i] = false
+		}
 		n, cols := 0, 0
 		for i, w := range width {
 			if shown[i] {
@@ -540,20 +567,11 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 				cols++
 			}
 		}
-		return n + 2*(cols-1)
-	}
-	drops := [][]int{{5, 6}, {1}, {3}}
-	if v.Sparkline {
-		drops = append([][]int{{8}}, drops...)
-	}
-	for _, drop := range drops {
-		if v.Width <= 0 || total() <= v.Width {
+		if v.Width <= 0 || n+2*(cols-1) <= v.Width {
 			break
 		}
-		for _, i := range drop {
-			shown[i] = false
-		}
 	}
+	lines := append([]line{{cells: header}}, rows...)
 	if !shown[3] {
 		header[4] = header[3]
 		if n := utf8.RuneCountInString(header[4]); n > width[4] {
@@ -622,7 +640,7 @@ func Table(w io.Writer, v View) {
 	fmt.Fprintln(w, v.marketLine())
 }
 
-func (v View) row(in market.Instrument) []string {
+func (v View) row(in market.Instrument, nameMax, sparkW int) []string {
 	e := v.Snap[in]
 	st, old := v.state(in)
 	switch st {
@@ -637,11 +655,11 @@ func (v View) row(in market.Instrument) []string {
 	if br {
 		symbol = "R$ "
 	}
-	// A name longer than 24 characters is cut to 24, the last of them `…`;
-	// no suffix is removed (7.3, 7.4, D127, D130).
+	// A name longer than the column is cut to its width, the last character
+	// `…`; no suffix is removed (7.3, 7.4, D127, D130).
 	name := q.Name
-	if r := []rune(name); len(r) > nameWidth {
-		name = string(r[:nameWidth-1]) + "…"
+	if r := []rune(name); len(r) > nameMax {
+		name = string(r[:nameMax-1]) + "…"
 	}
 	val, pct := change(q)
 	when := v.quoteTime(q.Time)
@@ -651,7 +669,7 @@ func (v View) row(in market.Instrument) []string {
 	return v.cells(
 		in.Symbol, name, symbol+number(q.Price, 2, br),
 		signed(val, 2, br), signed(pct, 2, br)+"%",
-		number(q.Low, 2, br), number(q.High, 2, br), when, Sparkline(q),
+		number(q.Low, 2, br), number(q.High, 2, br), when, Sparkline(q, sparkW),
 	)
 }
 
@@ -666,17 +684,15 @@ func (v View) cells(c ...string) []string {
 	return c
 }
 
-// sparkWidth is the sparkline's width in characters (D13, D50).
-const sparkWidth = 10
-
 var blocks = []rune("▁▂▃▄▅▆▇█")
 
 // Sparkline draws a quote's prices of its regular session (7.3, D104,
-// D105): sampled evenly into 10 characters, keeping the first and the
-// latest, fewer prices one character each; each price at the nearest of
+// D105): sampled evenly into width characters (20, or 10 on a narrower
+// terminal, D125), keeping the first and the latest, fewer prices one
+// character each; each price at the nearest of
 // eight evenly spaced levels between the lowest and the highest drawn, a
 // flat line all `▄`. "" when the series has no prices in the session.
-func Sparkline(q *market.Quote) string {
+func Sparkline(q *market.Quote, width int) string {
 	var pts []market.Point
 	s := q.Session
 	for _, p := range q.Series {
@@ -685,7 +701,7 @@ func Sparkline(q *market.Quote) string {
 		}
 		pts = append(pts, p)
 	}
-	pts = market.Downsample(pts, sparkWidth)
+	pts = market.Downsample(pts, width)
 	if len(pts) == 0 {
 		return ""
 	}
