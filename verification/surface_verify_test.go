@@ -86,11 +86,15 @@ func (c *ck) rowOf(out, ticker string) string {
 }
 
 // parsedRow is a table row split around its price: the name before it, the
-// columns after it (change, percent, low, high, time, and a stale mark).
+// columns after it (change, percent, low, high, time, and a stale mark), and
+// the range bar apart. Changed in slice 8 for D119 and D115: the range bar
+// stands between the day low and the day high on both surfaces; it is taken
+// out of rest, so that rest keeps the positions it had before the bar.
 type parsedRow struct {
 	name  string
 	price string
 	rest  []string
+	bar   string // the range bar (`├──●───┤`), or ""
 }
 
 func parseRow(line, ticker string) (parsedRow, bool) {
@@ -98,11 +102,18 @@ func parseRow(line, ticker string) (parsedRow, bool) {
 	if idx == nil || !strings.HasPrefix(line, ticker) {
 		return parsedRow{}, false
 	}
-	return parsedRow{
+	p := parsedRow{
 		name:  strings.TrimSpace(line[len(ticker):idx[0]]),
 		price: line[idx[0]:idx[1]],
-		rest:  strings.Fields(line[idx[1]:]),
-	}, true
+	}
+	for _, f := range strings.Fields(line[idx[1]:]) {
+		if strings.HasPrefix(f, "├") && p.bar == "" {
+			p.bar = f
+			continue
+		}
+		p.rest = append(p.rest, f)
+	}
+	return p, true
 }
 
 func (c *ck) parsed(out, ticker string) (parsedRow, bool) {

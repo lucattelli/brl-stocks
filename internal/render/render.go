@@ -148,7 +148,7 @@ func (v View) dimCell(in market.Instrument, i int, c string) string {
 				return v.styled(dim, strings.TrimSuffix(sym, " ")) + " " + price
 			}
 		}
-	case 7:
+	case 8:
 		if t, mark, ok := strings.Cut(c, " "); ok {
 			return v.styled(dim, t) + " " + mark
 		}
@@ -477,8 +477,9 @@ func Lines(v View) []string {
 // rows only (D127).
 func LinesAndRows(v View) (out []string, isRow []bool) {
 	v = v.prepared()
-	header := []string{"TICKER", "NAME", "LAST", "CHANGE", "", "LOW", "HIGH", "TIME", "TODAY"}
-	rightAligned := []bool{false, false, true, true, true, true, true, false, false}
+	// Column 6 is the range bar, which has no heading (D130).
+	header := []string{"TICKER", "NAME", "LAST", "CHANGE", "", "LOW", "", "HIGH", "TIME", "TODAY"}
+	rightAligned := []bool{false, false, true, true, true, true, false, true, false, false}
 	// The sorted column carries a mark; none in file order (D127).
 	switch v.Sort {
 	case ByChange:
@@ -487,7 +488,7 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 		header[0] += " ▲"
 	}
 	if !v.Sparkline {
-		header, rightAligned = header[:8], rightAligned[:8]
+		header, rightAligned = header[:9], rightAligned[:9]
 	}
 	type line struct {
 		cells []string // nil: a group header or a blank line, in text
@@ -523,19 +524,21 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 	}
 	// The layouts, widest first. As the width shrinks, the sparkline goes
 	// from 20 characters to 10 (D125), the name column to 12 in one step
-	// (D118, D131), then the day low and high, the sparkline, the name and
-	// the change value are dropped, in that order; ticker, last price,
+	// (D118, D131), then the range bar (D124), the day low and high, the
+	// sparkline, the name and the change value are dropped, in that order;
+	// ticker, last price,
 	// percent and quote time always remain (D118). The table has no width
 	// and keeps the first (7.4, D115).
 	type layout struct {
 		name, spark int
 		drop        []int
 	}
-	layouts := []layout{{nameWidth, 20, nil}, {nameWidth, 10, nil}, {12, 10, nil}, {12, 10, []int{5, 6}},
-		{12, 10, []int{5, 6, 8}}, {12, 10, []int{5, 6, 8, 1}}, {12, 10, []int{5, 6, 8, 1, 3}}}
+	layouts := []layout{{nameWidth, 20, nil}, {nameWidth, 10, nil}, {12, 10, nil}, {12, 10, []int{6}},
+		{12, 10, []int{6, 5, 7}}, {12, 10, []int{6, 5, 7, 9}}, {12, 10, []int{6, 5, 7, 9, 1}},
+		{12, 10, []int{6, 5, 7, 9, 1, 3}}}
 	if !v.Sparkline {
-		layouts = []layout{{nameWidth, 0, nil}, {12, 0, nil}, {12, 0, []int{5, 6}},
-			{12, 0, []int{5, 6, 1}}, {12, 0, []int{5, 6, 1, 3}}}
+		layouts = []layout{{nameWidth, 0, nil}, {12, 0, nil}, {12, 0, []int{6}}, {12, 0, []int{6, 5, 7}},
+			{12, 0, []int{6, 5, 7, 1}}, {12, 0, []int{6, 5, 7, 1, 3}}}
 	}
 	var width []int
 	var shown []bool
@@ -604,7 +607,7 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 				case 3, 4:
 					_, pct := change(v.Snap[l.in].Quote)
 					c = v.changeCell(c, val, pct)
-				case 8:
+				case 9:
 					c = v.paint(c, val, 2)
 				}
 			}
@@ -645,9 +648,9 @@ func (v View) row(in market.Instrument, nameMax, sparkW int) []string {
 	st, old := v.state(in)
 	switch st {
 	case market.NotFound:
-		return v.cells(in.Symbol, dash, "not found", dash, dash, dash, dash, dash, "")
+		return v.cells(in.Symbol, dash, "not found", dash, dash, dash, "", dash, dash, "")
 	case market.NoData:
-		return v.cells(in.Symbol, dash, dash, dash, dash, dash, dash, dash, "")
+		return v.cells(in.Symbol, dash, dash, dash, dash, dash, "", dash, dash, "")
 	}
 	q := e.Quote
 	br := brazilian(in)
@@ -669,7 +672,7 @@ func (v View) row(in market.Instrument, nameMax, sparkW int) []string {
 	return v.cells(
 		in.Symbol, name, symbol+number(q.Price, 2, br),
 		signed(val, 2, br), signed(pct, 2, br)+"%",
-		number(q.Low, 2, br), number(q.High, 2, br), when, Sparkline(q, sparkW),
+		number(q.Low, 2, br), rangeBar(q.Price, q.Low, q.High), number(q.High, 2, br), when, Sparkline(q, sparkW),
 	)
 }
 
@@ -679,9 +682,27 @@ const nameWidth = 24
 // cells is a row's cells, with the sparkline only when v has the column.
 func (v View) cells(c ...string) []string {
 	if !v.Sparkline {
-		return c[:8]
+		return c[:9]
 	}
 	return c
+}
+
+// rangeBar is the day's range between the low and the high: `├`, six
+// positions, `┤`, with `●` at the position nearest the last price and `─`
+// at the others. The positions are evenly spaced from the low to the high;
+// halfway between two takes the higher; a price outside the range takes the
+// nearest end; low equal to high puts `●` at the third (D119, D124, D130).
+func rangeBar(price, low, high float64) string {
+	const positions = 6
+	at := 2
+	if high > low {
+		k := (price - low) / (high - low) * (positions - 1)
+		at = int(math.Floor(k + 0.5 + 1e-9))
+		at = max(0, min(positions-1, at))
+	}
+	bar := []rune(strings.Repeat("─", positions))
+	bar[at] = '●'
+	return "├" + string(bar) + "┤"
 }
 
 var blocks = []rune("▁▂▃▄▅▆▇█")

@@ -70,6 +70,7 @@ func rowLayout(s screen, tk string) (layout, bool) {
 		return l, false
 	}
 	l.name = p.name
+	l.bar = p.bar != ""
 	pct := -1
 	for i, f := range p.rest {
 		if strings.HasSuffix(f, "%") {
@@ -87,11 +88,7 @@ func rowLayout(s screen, tk string) (layout, bool) {
 			tm = i
 			break
 		}
-		if strings.Contains(p.rest[i], "├") {
-			l.bar = true
-		} else {
-			l.lowHigh = true
-		}
+		l.lowHigh = true
 	}
 	l.timeOK = tm > 0
 	if last := p.rest[len(p.rest)-1]; sparkRE.MatchString(last) && sparkRE.FindString(last) == last {
@@ -146,13 +143,14 @@ func readStep(s screen, cols int) step {
 	return st
 }
 
-// The drop order of 7.3 as a sequence of layouts of LONG3's row. The range
-// bar (D119, D124) is not drawn by this build at any width (it is not in this
-// increment), so the step "range bar dropped" has no layout of its own: "the
-// rows without the range bar" are the rows of the third layout.
+// The drop order of 7.3 as a sequence of layouts of LONG3's row. Changed in
+// slice 8 increment 2 (D119, D124): the range bar is drawn since then, and
+// its step (the bar dropped, the day low and high kept) comes after the name
+// goes to 12; before, no layout had a bar.
 var dropOrder = []string{
-	"name=24 value=true low/high=true bar=false spark=20",
-	"name=24 value=true low/high=true bar=false spark=10",
+	"name=24 value=true low/high=true bar=true spark=20",
+	"name=24 value=true low/high=true bar=true spark=10",
+	"name=12 value=true low/high=true bar=true spark=10",
 	"name=12 value=true low/high=true bar=false spark=10",
 	"name=12 value=true low/high=false bar=false spark=10",
 	"name=12 value=true low/high=false bar=false spark=0",
@@ -254,9 +252,8 @@ func TestVerifyColumns_DropOrderAndSparkline(t *testing.T) {
 		}
 		return -1
 	}
-	wFull, w10, w12, wNoLH, wNoSpark, wNoName := widthOf(dropOrder[0]), widthOf(dropOrder[1]), widthOf(dropOrder[2]),
-		widthOf(dropOrder[3]), widthOf(dropOrder[4]), widthOf(dropOrder[5])
-	wNoBar := w12 // no range bar at any width in this build
+	wFull, w10, w12, wNoBar, wNoLH, wNoSpark, wNoName := widthOf(dropOrder[0]), widthOf(dropOrder[1]), widthOf(dropOrder[2]),
+		widthOf(dropOrder[3]), widthOf(dropOrder[4]), widthOf(dropOrder[5]), widthOf(dropOrder[6])
 	e.logf("OBSERVED   widths: full %d, spark 10 %d, name 12 %d, no bar %d, no low/high %d, no sparkline %d, no name %d\n",
 		wFull, w10, w12, wNoBar, wNoLH, wNoSpark, wNoName)
 
@@ -297,7 +294,7 @@ func TestVerifyColumns_DropOrderAndSparkline(t *testing.T) {
 			}
 		}
 	}
-	if wFull < 0 || w10 < 0 || w12 < 0 || wNoLH < 0 || wNoSpark < 0 || wNoName < 0 {
+	if wFull < 0 || w10 < 0 || w12 < 0 || wNoBar < 0 || wNoLH < 0 || wNoSpark < 0 || wNoName < 0 {
 		e.failf("not every layout of the drop order was seen; seen: %v", order)
 	}
 	crit(e, "S10.24", "more than 20 prices, room for every column with a 20-character sparkline: 20 characters", func(c *ck) {
@@ -384,7 +381,6 @@ func TestVerifyColumns_DropOrderAndSparkline(t *testing.T) {
 			c.notef("below the narrowest layout (%d to %d columns) the rows are cut, e.g. at %d: %q", cut[len(cut)-1], cut[0], cut[0],
 				lineAt(steps[cut[0]].s.lines, tickerLine(steps[cut[0]].s.lines, "LONG3")))
 		}
-		c.notef("the range bar is drawn at no width (D119, D124: not in this build)")
 		for w := 160; w >= 20; w-- {
 			for tk, l := range steps[w].all {
 				if !l.timeOK {

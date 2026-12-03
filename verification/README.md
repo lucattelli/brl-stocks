@@ -1163,6 +1163,13 @@ no sparkline and no `TODAY` (56 to 67); no name (42 to 55); no change value
 drawn at no width in this build (D119, D124: not in this increment), so "the
 rows without the range bar" are the rows of the 88-column layout.
 
+Changed in increment 2 (D119, D124): the range bar is drawn, and the drop
+order now has its step. The widths observed since: name 24, sparkline 20
+(120 and wider); sparkline 10 (110 to 119); name 12 (98 to 109); no range bar
+(88 to 97); no low and high (68 to 87); no sparkline (56 to 67); no name (42 to
+55); no change value (34 to 41). The criteria's intervals follow (S10.24 from
+120, S10.25 at 119, S10.4 110 to 119, S1.17 at 109, S1.20 and S1.31 68 to 87).
+
 | Criterion | Check | Note |
 |---|---|---|
 | S10.24 | `TestVerifyColumns_DropOrderAndSparkline/S10_24` | 110 to 160 columns: 20 characters |
@@ -1191,3 +1198,53 @@ Not verified from outside, for these: the look on the user's own terminal.
 Hand check: in the view of the hand check above, narrow the window slowly from
 about 120 columns and watch the sparkline halve, the name shorten to 12 with
 `…`, the low and high go, then the sparkline, the name and the change value.
+
+## Columns and width, slice 8 increment 2: the range bar (`columns_increment2_verify_test.go`)
+
+The criteria S1.18, S1.19, S1.22 to S1.25, S1.34 to S1.36 and S13.26 through
+the real build, on the view at 160 columns and in `print` through a pipe and on
+a terminal. Each row's day low, day high and last price are set at the
+stand-in. Run of 2026-12-02: this file about 25 s; 3 top-level checks, all
+pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyColumns2 -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S1.22 | `TestVerifyColumns2_RangeBar/S1_22` | 10/20/20: `10.00  ├─────●┤      20.00`, view, pipe and terminal |
+| S1.23 | `.../S1_23` | 10/20/14: `├──●───┤` |
+| S1.24 | `.../S1_24` | 10/10/10: `├──●───┤` |
+| S1.35 | `.../S1_35` | 10/20/11 (exactly halfway between two positions): `├─●────┤` |
+| S1.36 | `.../S1_36` | 10/20/21: `├─────●┤` |
+| S13.26 | `.../S13_26` | NFLX 10/20/10 in `print`: `├●─────┤` between `10.00` and `20.00` |
+| S1.25 | `.../S1_25` | XXXX9 (404): no `├`, `┤` or `●` in its row, three surfaces |
+| S1.34 | `.../S1_34` | Every bar cell on the view has no colour; also in `print` on a terminal |
+| S1.18, S1.19 | `TestVerifyColumns2_S1_18_19_BarDropped/S1_18`, `/S1_19` | Resized from 160 one column at a time: the layout with a 12-character name and the bar takes 98, the one without the bar 88; at 88 to 97 (resized, and started at 88 and 97) no row has a bar and every row has its low, high and sparkline |
+
+Outside the criteria: a last price below the range (9 with 10 to 20) takes
+the first position (`├●─────┤`), as 7.3 says; a large price reads
+`R$ 12.345,67` with `12.000,00  ├───●──┤  12.500,00`; every bar starts and
+ends in the same column, with 9 rows and with 20 tickers, on the view and in
+`print`. A day low of 0 sent by the stand-in is not shown as `0.00`: the row
+shows `4.05`, the lowest low of the day's series (the stand-in's series lows
+are 90% of each close), and the bar is drawn from it. Every width from 160 to
+20 with the bar: in `TestVerifyColumns_DropOrderAndSparkline` above.
+
+Changed in the earlier checks for D119 and D115 (the bar between the day low
+and the day high on both surfaces): `parseRow` keeps the bar apart (`bar`) so
+that a row's other words keep their places; this brings back
+`TestVerifyS1_02_08_15_RowFormats/*/S1_2`,
+`TestVerifyView_S1_2_S1_8_15_S16_1_2_RowFormatsAndColour/*/S1_2`,
+`TestVerifyView_S3_6_NoConversion`, `TestVerifyView_S1_7_EarlierDayDate`,
+`TestVerifyS1_07_EarlierDayQuoteShowsDate` and
+`TestVerifyView_S5_4_5_USClosed/S5_4`; `TestVerifySec7_4_RowAndSummaryFormat`
+now wants the bar in the row's words, as 7.4's example shows it
+(`38,02 ├───●──┤ 38,60`); the drop-order check of increment 1 has the bar's
+step.
+
+Not verified from outside, for these: how the box-drawing characters look in
+the user's own font. Hand check: in the view of the hand check above, the bar
+stands between the low and the high in every row, `●` near the price; narrow
+the window until the bar goes while the low and high stay.

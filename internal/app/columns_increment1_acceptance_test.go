@@ -12,10 +12,10 @@ package app_test
 // it shows, and the layout it then gets is measured, and so on down. Each
 // layout is recognised by what makes it that layout (the sparkline's width,
 // the name column's width, the columns in the header) before its width is
-// used as a given. The range bar is not built in this increment, so the
-// layouts are, widest first: everything with a 20-character sparkline; a
-// 10-character sparkline; the name at 12; no day low and high; no
-// sparkline; no name; no change value.
+// used as a given. The layouts are, widest first: everything with a
+// 20-character sparkline; a 10-character sparkline; the name at 12; no range
+// bar (slice 8, increment 2); no day low and high; no sparkline; no name; no
+// change value.
 
 import (
 	"strconv"
@@ -53,13 +53,14 @@ const (
 	layFull     = iota // every column, a 20-character sparkline
 	laySpark10         // a 10-character sparkline
 	layName12          // the name column at 12
+	layNoBar           // no range bar
 	layNoLowHi         // no day low and high
 	layNoSpark         // no sparkline
 	layNoName          // no name
 	layNoChange        // no change value
 )
 
-var layoutNames = []string{"every column with a 20-character sparkline", "a 10-character sparkline", "the name at 12", "no day low and high", "no sparkline", "no name", "no change value"}
+var layoutNames = []string{"every column with a 20-character sparkline", "a 10-character sparkline", "the name at 12", "no range bar", "no day low and high", "no sparkline", "no name", "no change value"}
 
 // steps is a view on a colCase and the widths of its layouts, measured as
 // far as asked.
@@ -127,13 +128,33 @@ func (s *steps) is(t *testing.T, f string, l int) (bool, string) {
 		if got := nameShown(t, f, "PETR4", "R$"); utf8.RuneCountInString(got) != 12 {
 			return false, "PETR4 shows the name " + strconv.Quote(got) + ", want 12 characters"
 		}
+		for _, tk := range s.c.tickers {
+			if line := lines(f)[rowAt(t, f, tk)]; barOf(line) == "" {
+				return false, "row " + tk + " has no range bar"
+			}
+		}
+	case layNoBar:
+		for _, tk := range s.c.tickers {
+			if line := lines(f)[rowAt(t, f, tk)]; strings.ContainsAny(line, "├┤") {
+				return false, "row " + tk + " still has a range bar"
+			}
+		}
+		if !hasWord(h, "LOW") || !hasWord(h, "HIGH") {
+			return false, "the column header has no LOW or no HIGH"
+		}
 	case layNoLowHi:
 		if hasWord(h, "LOW") || hasWord(h, "HIGH") {
 			return false, "the column header still has LOW or HIGH"
 		}
+		if !hasWord(h, "TODAY") {
+			return false, "the column header has no TODAY"
+		}
 	case layNoSpark:
 		if hasWord(h, "TODAY") {
 			return false, "the column header still has TODAY"
+		}
+		if !hasWord(h, "NAME") {
+			return false, "the column header has no NAME"
 		}
 	case layNoName:
 		if hasWord(h, "NAME") {
@@ -238,10 +259,10 @@ func assertNoLowHigh(t *testing.T, f string) {
 func TestS1_20_View_DayLowAndHighGoNext(t *testing.T) {
 	for _, c := range colCases {
 		t.Run(c.name, func(t *testing.T) {
-			// Given: with no range bar built, "the rows without the range
-			// bar" are the layout with the name at 12
+			// Given: "the rows without the range bar" are the layout with
+			// the name at 12 and no bar
 			s := measure(t, c, layNoLowHi, series25)
-			for _, width := range s.between(t, layName12) {
+			for _, width := range s.between(t, layNoBar) {
 				// When
 				f := s.at(t, width)
 
@@ -260,7 +281,7 @@ func TestS1_31_View_SparklineStaysWhenLowAndHighGo(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Given
 			s := measure(t, c, layNoLowHi, series25)
-			for _, width := range s.between(t, layName12) {
+			for _, width := range s.between(t, layNoBar) {
 				// When
 				f := s.at(t, width)
 
