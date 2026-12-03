@@ -1374,3 +1374,41 @@ Not verified from outside, for these: the look on the user's own terminal.
 Hand check: in the view of the hand check above on a short window, hold `j`
 until the list scrolls and watch the range in the status line; press `s` and
 `g` and see `▸` stay on its ticker.
+
+## The cursor row, slice 9 increment 4: closed rows dimmed (`closed_increment4_verify_test.go`)
+
+The criteria S16.10 to S16.12, S16.23, S16.24, S16.26 and S16.28 through the
+real build. PETR4, VALE3 (B3 open) and AAPL, MSFT, GOOG (US closed 2 h ago);
+AAPL at -1.00% (99/100), GOOG at +5.00%. Each part of a row (ticker, currency
+symbol, price, change value, percent, low, bar, high) is read cell by cell
+from the emulator. Run of 2026-12-02: this file about 31 s (the close while
+open waits for a real session end); 3 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyClosed -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S16.10 | `TestVerifyClosed_DimmedRows/S16_10` | Cursor on PETR4: AAPL, MSFT, GOOG ticker and price dim (also low, bar, high) |
+| S16.12 | `.../S16_12` | AAPL `-1.00%` palette 1 |
+| S16.24 | `.../S16_24` | AAPL's percent plain |
+| S16.26 | `.../S16_26` | `S&P 500 6,812.40 -0.11%` plain |
+| S16.23 | `.../S16_23` | Cursor on AAPL: PETR4 and VALE3 tickers not dim |
+| S16.28 | `.../S16_28` | Cursor on AAPL: its ticker bold, not dim (price, low, bar, high still dim) |
+| S16.11 | `TestVerifyClosed_BothClosedNoColorPrint/both_closed/S16_11` | `○ B3 closed · ○ US closed`: no ticker dim |
+
+Outside the criteria: GOOG's `+5.00 +5.00%` stays bold on a dimmed row; when
+the cursor moves on from AAPL its ticker is dim again; with `NO_COLOR` no cell
+is styled; `print` on a terminal has no dim cell. A US session that ends while
+the view is open (the stand-in's `opens_at_unix` with `session_seconds`):
+AAPL was plain while `● US open`, and dim 579 ms after the session's end, with
+`○ US closed`. A not-found row of the closed market (`US:ZZZZ`, 404) has its
+ticker dimmed too. `USDBRL` in `tickers` is not the dollar: by D30 it is a US
+ticker (`US$ 6,491.29` from the stand-in), so a USD/BRL row with its own
+session cannot be written; dimmed with the US rows.
+
+Not verified from outside, for these: how dim looks in the user's own
+terminal. Hand check: in the view of the hand check above at a time when B3 is
+open and the US is closed (São Paulo morning), the US rows are fainter than
+the B3 rows except their change.
