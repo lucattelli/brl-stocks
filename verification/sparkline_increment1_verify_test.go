@@ -240,11 +240,27 @@ func TestVerifyView_S10_SparklineShapes(t *testing.T) {
 			}
 		}
 	}
-	crit(e, "S10.5", "a positive day change: the sparkline in the palette's green", func(c *ck) { colour(c, "PETR4", []int{2, 10}) })
+	// Changed for D117 (slice 8): each character has its own colour, by its
+	// price against the previous close; before, the whole sparkline took the
+	// day change's colour. PETR4's made-up series starts at the previous close
+	// (38.11) and rises: its first character has no colour, the rest are
+	// green. VALE3's prices (61) are all below its previous close (61.07),
+	// though its day change shows as zero: every character red.
+	byPrice := func(c *ck, tk string, want []string) {
+		sp, cs := sparkColours(s, tk)
+		c.notef("%s %q: %v", tk, sp, cs)
+		if strings.Join(cs, " ") != strings.Join(want, " ") {
+			c.failf("%s: colours %v, want %v", tk, cs, want)
+		}
+	}
+	crit(e, "S10.5", "prices above the previous close: green (the first, equal to it, none)", func(c *ck) {
+		byPrice(c, "PETR4", append([]string{"none"}, repeat("green", 19)...))
+	})
 	crit(e, "S10.6", "a negative day change: the sparkline in the palette's red", func(c *ck) { colour(c, "AAPL", []int{1, 9}) })
-	crit(e, "S10.7", "a zero day change: no colour", func(c *ck) {
+	crit(e, "S10.7", "a price equal to the previous close: no colour; prices below it: red", func(c *ck) {
 		c.notef("VALE3 row %q", s.rowLines("VALE3"))
-		colour(c, "VALE3", nil)
+		byPrice(c, "PETR4", append([]string{"none"}, repeat("green", 19)...))
+		byPrice(c, "VALE3", repeat("red", 10))
 	})
 	crit(e, "S10.10", "rising all day: lowest on the left, highest on the right", func(c *ck) {
 		sp := []rune(func() string { x, _, _ := spark(s, "PETR4"); return x }())
