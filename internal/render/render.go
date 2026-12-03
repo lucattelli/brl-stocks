@@ -34,6 +34,10 @@ type View struct {
 	// headers, in the current sort; a ticker in two groups is two rows
 	// (the view's `g`, D122, D130).
 	NoGroups bool
+	// Flash holds the rows whose last price a refresh just changed: in the
+	// view the number is in reverse video, not its currency symbol (D127,
+	// D137).
+	Flash map[market.Instrument]bool
 
 	memo *memo // what one drawing computes once, not per row; set by prepared
 }
@@ -113,12 +117,14 @@ func (v View) sorted(tickers []market.Instrument) []market.Instrument {
 
 // Colours of the terminal's own palette (D25, spec 7.3).
 const (
-	green  = "\x1b[32m"
-	red    = "\x1b[31m"
-	bold   = "\x1b[1m"
-	dim    = "\x1b[2m"
-	yellow = "\x1b[33m"
-	reset  = "\x1b[0m"
+	green = "\x1b[32m"
+	red   = "\x1b[31m"
+	bold  = "\x1b[1m"
+	dim   = "\x1b[2m"
+	// reverse is reverse video, for the price flash (D127).
+	reverse = "\x1b[7m"
+	yellow  = "\x1b[33m"
+	reset   = "\x1b[0m"
 )
 
 // Yellow is the error line of the view in the palette's yellow (D127); s
@@ -128,14 +134,18 @@ func Yellow(v View, s string) string { return v.styled(yellow, s) }
 // dimCell dims a row's cell in the view (D127): the name, the currency
 // symbol of the last price, and the quote time without its stale mark,
 // which is not dim (D126). Other cells are returned as they are.
-func (v View) dimCell(i int, c string) string {
+func (v View) dimCell(in market.Instrument, i int, c string) string {
 	switch i {
 	case 1:
 		return v.styled(dim, c)
 	case 2:
 		for _, sym := range []string{"R$ ", "US$ "} {
 			if strings.HasPrefix(c, sym) {
-				return v.styled(dim, strings.TrimSuffix(sym, " ")) + " " + c[len(sym):]
+				price := c[len(sym):]
+				if v.Flash[in] {
+					price = v.styled(reverse, price) // the price flash (D127, D137)
+				}
+				return v.styled(dim, strings.TrimSuffix(sym, " ")) + " " + price
 			}
 		}
 	case 7:
@@ -145,6 +155,41 @@ func (v View) dimCell(i int, c string) string {
 		return v.styled(dim, c)
 	}
 	return c
+}
+
+// changeCell styles a row's change value or percent: green or red by the
+// sign of the change as shown (D25, D50), and in the view bold when the
+// percent as shown is 3.00 or more either way, dim when it is under 0.25
+// (D123, D130).
+func (v View) changeCell(c string, val, pct float64) string {
+	if !v.Colour {
+		return c
+	}
+	var codes []string
+	switch shownSign(val, 2) {
+	case 1:
+		codes = append(codes, "32")
+	case -1:
+		codes = append(codes, "31")
+	}
+	if v.Emphasis {
+		switch hundredths := math.Abs(math.Round(pct * 100)); {
+		case hundredths >= 300:
+			codes = append(codes, "1")
+		case hundredths < 25:
+			codes = append(codes, "2")
+		}
+	}
+	if len(codes) == 0 {
+		return c
+	}
+	return "\x1b[" + strings.Join(codes, ";") + "m" + c + reset
+}
+
+// PriceShown is a quote's last price as a row shows it, without its
+// currency symbol: what the price flash compares (D130).
+func PriceShown(in market.Instrument, q *market.Quote) string {
+	return number(q.Price, 2, brazilian(in))
 }
 
 // styled wraps s in code when the view's emphasis is on.
@@ -536,11 +581,17 @@ func LinesAndRows(v View) (out []string, isRow []bool) {
 			first = false
 			// The change value and percent (columns 3 and 4) are coloured after
 			// padding, so that colour codes do not change the alignment.
-			if val, ok := v.dayChange(l.in); ok && l.in.Symbol != "" && (i == 3 || i == 4 || i == 8) {
-				c = v.paint(c, val, 2)
+			if val, ok := v.dayChange(l.in); ok && l.in.Symbol != "" {
+				switch i {
+				case 3, 4:
+					_, pct := change(v.Snap[l.in].Quote)
+					c = v.changeCell(c, val, pct)
+				case 8:
+					c = v.paint(c, val, 2)
+				}
 			}
 			if n > 0 {
-				c = v.dimCell(i, c)
+				c = v.dimCell(l.in, i, c)
 			}
 			if rightAligned[i] {
 				b.WriteString(pad + c)
