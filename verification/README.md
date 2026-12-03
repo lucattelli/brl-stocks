@@ -1339,3 +1339,38 @@ Not verified from outside, for these: the look on the user's own terminal.
 Hand check: in the view of the hand check above, `▸` stands before the first
 row; j and k move it row by row over the group header; on a short window it
 reaches the bottom before the list scrolls.
+
+## The cursor row, slice 9 increments 2 and 3: the scrolling list and the cursor's ticker (`cursor_increment2_verify_test.go`)
+
+The criteria S1.30, S2.4, S9.20, S9.32 (the scrolling list) and S9.27, S9.35,
+S9.36, S9.38, S9.39 (the cursor stays on its ticker) through the real build.
+Both increments' builds are increment 1's. The heights with room for 16 and
+for 10 rows are found by resizing a view and counting rows (120 x 20 and
+120 x 14); views are then started at them. Run of 2026-12-02: this file
+about 21 s; 3 top-level checks, all pass.
+
+```sh
+mise exec -- go test -tags verification ./verification/ -run TestVerifyCursor2 -v
+```
+
+| Criterion | Check | Note |
+|---|---|---|
+| S1.30 | `TestVerifyCursor2_ScrollingList/S1_30` | 18 rows, room for 16: cursor on TSLA (16th, last on screen), `rows 1–16 of 18 ↓`; down: NFLX on screen, `rows 2–17 of 18 ↑↓` |
+| S2.4 | `.../S2_4` | The summary line identical after each of the 17 keys while the list scrolls |
+| S9.20 | `.../S9_20` | Cursor on ORCL (18th): `rows 3–18 of 18 ↑` |
+| S9.32 | `.../S9_32` | Room for 10, cursor on NVDA (14th): `rows 5–14 of 18 ↑↓` |
+| S9.27 | `TestVerifyCursor2_StaysOnTicker/s_and_g/S9_27` | Um (PETR4, MSFT), Dois (AAPL, VALE3); cursor on AAPL; `s`: still AAPL, now last |
+| S9.35 | `.../s_and_g/S9_35` | `g`: still AAPL |
+| S9.38 | `.../config_saves/S9_38` | ITUB4 saved above AAPL: still AAPL |
+| S9.36 | `.../config_saves/S9_36` | AAPL saved out: the cursor on PETR4, the first row |
+| S9.39 | `.../refresh_reorders/S9_39` | Interval 10 s, by day change; the stand-in raises AAPL to +5.6%; the next refresh puts AAPL above VALE3: cursor still on AAPL |
+
+Outside the criteria: AAPL saved into the other group keeps the cursor (`PETR4
+AAPL MSFT ...`); with groups off, a refresh that drops AAPL to the bottom keeps
+the cursor on it; with the cursor on the 20th of 20 rows, resizing to 20, 12
+and 8 lines keeps it on screen (`rows 5–20`, `13–20`, `17–20 of 20 ↑`).
+
+Not verified from outside, for these: the look on the user's own terminal.
+Hand check: in the view of the hand check above on a short window, hold `j`
+until the list scrolls and watch the range in the status line; press `s` and
+`g` and see `▸` stay on its ticker.

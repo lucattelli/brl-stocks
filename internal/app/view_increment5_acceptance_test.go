@@ -179,33 +179,6 @@ func TestS1_6_View_NarrowTerminalKeepsTheFourColumns(t *testing.T) {
 // S2 - Summary line
 // ---------------------------------------------------------------------------
 
-// S2.4 Given more rows than fit the screen, when the user scrolls, then the
-// summary line stays in place. (D11)
-func TestS2_4_View_SummaryLineStaysWhileScrolling(t *testing.T) {
-	// Given
-	v, before := scrollView(t)
-	top := firstVisible(t, before)
-	summary := summaryLine(t, before, "IBOV", scrollTickers...)
-	at := -1
-	for i, l := range lines(before) {
-		if l == summary {
-			at = i
-		}
-	}
-
-	// When: the down arrow, until the cursor leaves the screen and the list
-	// scrolls (D121)
-	after := scrollByCursor(t, v, before)
-	if firstVisible(t, after) == top {
-		t.Fatalf("given not established: the list did not scroll:\n%s", after)
-	}
-
-	// Then: the same line, at the same place
-	if ls := lines(after); at >= len(ls) || ls[at] != summary {
-		t.Errorf("the summary line moved or changed when the list scrolled.\nbefore:\n%s\nafter:\n%s", before, after)
-	}
-}
-
 // ---------------------------------------------------------------------------
 // S9 - Sort, scroll and help
 // ---------------------------------------------------------------------------
