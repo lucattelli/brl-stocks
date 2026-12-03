@@ -13,6 +13,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -296,13 +297,19 @@ func TestS11_17_View_UnknownKeyStillShowsTheWatchlist(t *testing.T) {
 	assertRowHas(t, f, "AAPL", "US$ 229.87")
 }
 
+// withoutUpdated is a status line without its `updated HH:MM` or `updated
+// DD/MM` part (7.3), whose digits are the clock's, not a warning's.
+func withoutUpdated(st string) string {
+	return regexp.MustCompile(`updated \d{2}[:/]\d{2}`).ReplaceAllString(st, "")
+}
+
 // S11.18 Given a config with 25 tickers, when the view is drawn, then a
 // warning in the status line says the tool is designed for 20. (D50)
 func TestS11_18_View_TwentyFiveRowsWarn(t *testing.T) {
 	// Given established: with 20 tickers the status line says nothing of 20
 	w20 := newWorld(t, bothOpen, twentyConfig())
 	loadTwenty(w20.src, w20.now)
-	if _, st := statusLine(t, openView(t, w20, viewOpts{}).settled().text()); strings.Contains(st, "20") {
+	if _, st := statusLine(t, openView(t, w20, viewOpts{}).settled().text()); strings.Contains(withoutUpdated(st), "20") {
 		t.Fatalf("given not established: the status line already mentions 20 with 20 tickers: %q", st)
 	}
 
@@ -317,7 +324,7 @@ func TestS11_18_View_TwentyFiveRowsWarn(t *testing.T) {
 	f := openView(t, w, viewOpts{}).settled().text()
 
 	// Then: the wording is not fixed; the warning names the 20
-	if _, st := statusLine(t, f); !strings.Contains(st, "20") {
+	if _, st := statusLine(t, f); !strings.Contains(withoutUpdated(st), "20") {
 		t.Errorf("the status line does not say the tool is designed for 20: %q\n%s", st, f)
 	}
 }

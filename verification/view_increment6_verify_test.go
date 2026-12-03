@@ -490,12 +490,16 @@ func TestVerifyView_S12_6_ConfigPathWithTilde(t *testing.T) {
 // S12.7 [view] Given no file at the default config path and a terminal too
 // narrow for the whole status line but wide enough for it without the current
 // sort, when the view is drawn, then the status line does not show the sort.
-// S12.8 ... then the status line shows the whole warning. The whole line is
-// read at 200 columns; "without the current sort" is that line with its
+// S12.8 ... then the status line shows the whole warning. Reworded by D127
+// (2026-12-01): "too narrow for the status line with its sort but wide enough
+// for the market states and the whole warning". Since D127 the line also holds
+// `updated HH:MM` and `? help` after the warning, which are left out before
+// the sort; so "the line with its sort" is the line read at 200 columns
+// without those two parts, and "without the sort" is that line with its
 // `sort: ...` part and one ` · ` separator removed. Widths: that width, one
-// more, the middle, and one less than the whole line; fresh views and one
-// view resized. Outside the criteria (recorded): the whole width, and one
-// less than the line without the sort.
+// more, the middle, and one less than the line with its sort; fresh views and
+// one view resized. Outside the criteria (recorded): the line with its sort,
+// and one less than the line without the sort.
 func TestVerifyView_S12_7_8_SortLeftOutBeforeWarning(t *testing.T) {
 	t.Parallel()
 	e, path := noConfigEnv(t, "S12.7, S12.8 (view)", "xdg_unset")
@@ -504,7 +508,18 @@ func TestVerifyView_S12_7_8_SortLeftOutBeforeWarning(t *testing.T) {
 		return rowsShown(exampleTickers)(s) && strings.Contains(statusLine(s), path) && strings.Contains(statusLine(s), "sort:")
 	})
 	v.logScreen("SCREEN AT 200 COLUMNS", s0, nil)
-	whole := statusLine(s0)
+	full := statusLine(s0)
+	// The line with its sort: the parts `updated ...` and `? help` (D127),
+	// which are left out first, removed.
+	var kept []string
+	for _, part := range strings.Split(full, " · ") {
+		if strings.HasPrefix(part, "updated ") || part == "? help" {
+			continue
+		}
+		kept = append(kept, part)
+	}
+	whole := strings.Join(kept, " · ")
+	e.logf("OBSERVED   status line at 200 columns %q; with its sort, without updated and help: %q\n", full, whole)
 	sortRE := regexp.MustCompile(`( · )?sort: [^·]*[^ ·]( · )?`)
 	m := sortRE.FindStringSubmatchIndex(whole)
 	if m == nil {
